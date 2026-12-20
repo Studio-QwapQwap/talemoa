@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111827'/%3E%3Cpath d='M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z' fill='%23e5bc6e'/%3E%3C/svg%3E" />
+  <title>테모아 (TaleMoa) · 이야기를 모아, 세계를 열다.</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <a href="#mainContent" class="skip-link">본문 바로가기</a>
+
+  <!-- 상단 브랜드 툴바 -->
+  <nav class="topbar" aria-label="테모아 상단 도구 모음">
+    <div class="topbar-inner">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5L14.8 9.2L21.5 12L14.8 14.8L12 21.5L9.2 14.8L2.5 12L9.2 9.2L12 2.5Z" fill="#E5BC6E"/>
+            <circle cx="12" cy="12" r="2.2" fill="#111827"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">
+            <strong>테모아</strong>
+            <span>TaleMoa</span>
+            <span class="version-badge" id="appVersionBadge">v5.0</span>
+          </div>
+          <span class="brand-slogan">이야기를 모아, 세계를 열다.</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="topStoragePill" class="status-pill is-unsaved" role="status" aria-live="polite">[미저장]</span>
+        <button type="button" id="quickSaveBtn" class="btn">브라우저 저장</button>
+        <button type="button" id="openStorageBtn" class="btn">백업 · 복구</button>
+        <a href="./about.html" id="aboutNavLink" class="btn">서비스 안내</a>
+        <button type="button" id="openAddBtn" class="btn btn-primary">+ 시나리오 추가</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <header class="hero-band">
+      <div class="hero-copy">
+        <p class="hero-kicker">TRPG · 머더 미스터리 창작 및 온라인 플레이 플랫폼</p>
+        <h1>취향과 인원에 맞는 시나리오를 찾아보세요</h1>
+        <p>
+          제목·줄거리 키워드 검색과 장르·인원·진행 방식 필터를 결합해 시나리오를 고르고,
+          가상 시나리오를 직접 추가·저장·JSON 백업으로 보관할 수 있습니다.
+        </p>
+      </div>
+    </header>
+
+    <div class="glossary-wrap">
+      <details class="glossary">
+        <summary>입문자용 용어 안내 — TRPG · 머더 미스터리 · GM · 자료 확인일</summary>
+        <dl class="glossary-list">
+          <div class="glossary-item">
+            <dt>TRPG (테이블탑 롤플레잉 게임)</dt>
+            <dd>참가자가 캐릭터를 맡아 대화와 주사위 판정으로 자유롭게 행동하며 이야기를 만들어 가는 게임입니다.</dd>
+          </div>
+          <div class="glossary-item">
+            <dt>머더 미스터리</dt>
+            <dd>각 참가자가 서로 다른 역할과 비밀 정보를 받고, 단서 조사와 토론·투표를 통해 사건의 진상을 추리하는 게임입니다.</dd>
+          </div>
+          <div class="glossary-item">
+            <dt>GM (게임 마스터 · 진행자)</dt>
+            <dd>배경을 묘사하고 규칙과 사건 전개를 이끄는 진행자입니다. 일반 GM(사람), 향후 AI GM, GM 없음(자동 진행) 중 선택합니다.</dd>
+          </div>
+          <div class="glossary-item">
+            <dt>자료 출처 · 확인일</dt>
+            <dd>현재 목록은 수업용 가상 시나리오이며, 파일 확인 날짜가 기록된 항목과 미확인 항목을 상세 모달에서 구분합니다.</dd>
+          </div>
+        </dl>
+      </details>
+    </div>
+
+    <main id="mainContent" tabindex="-1">
+      <!-- 검색 & 필터 커맨드 바 -->
+      <section class="discover-panel" aria-label="시나리오 검색 및 분류">
+        <form id="searchForm" class="search-row" novalidate>
+          <div class="search-input-wrap">
+            <label for="searchInput" class="field-label">제목 · 줄거리 키워드 검색 (공백만 제출 시 검색어만 해제)</label>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="예: 등대, 저택, 비밀, 도서관"
+              autocomplete="off"
+            />
+          </div>
+          <button type="submit" id="searchBtn" class="btn btn-primary">검색</button>
+          <button type="button" id="resetBtn" class="btn btn-ghost">조건 초기화</button>
+        </form>
+
+        <div class="filter-toolbar">
+          <div class="type-chips" role="group" aria-label="게임 유형 빠른 선택">
+            <button type="button" class="chip-btn" data-type="전체" aria-pressed="true">전체</button>
+            <button type="button" class="chip-btn" data-type="TRPG" aria-pressed="false">TRPG</button>
+            <button type="button" class="chip-btn" data-type="머더 미스터리" aria-pressed="false">머더 미스터리</button>
+          </div>
+
+          <div class="select-group">
+            <div class="field">
+              <label for="filterGenre" class="field-label">선호 장르</label>
+              <select id="filterGenre">
+                <option value="전체">전체 장르</option>
+                <option value="판타지">판타지</option>
+                <option value="추리·미스터리">추리·미스터리</option>
+                <option value="호러·오컬트">호러·오컬트</option>
+                <option value="SF">SF</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filterPlayers" class="field-label">참여 인원</label>
+              <select id="filterPlayers">
+                <option value="전체">전체 인원</option>
+                <option value="1-1">1인 (솔로)</option>
+                <option value="2-3">2~3인 (소규모)</option>
+                <option value="4-6">4~6인 (중규모)</option>
+                <option value="7-10">7~10인 (대규모)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filterMode" class="field-label">진행 방식</label>
+              <select id="filterMode">
+                <option value="전체">전체 진행</option>
+                <option value="일반 GM">일반 GM</option>
+                <option value="AI GM">AI GM (지원 예정)</option>
+                <option value="GM 없음 (자동 진행)">GM 없음 (자동 진행)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="status-bar" aria-live="polite">
+        <div class="result-count" id="resultCount"></div>
+        <div class="status-right">
+          <div class="active-summary" id="activeSummary"></div>
+          <label for="sortSelect" class="skip-link">정렬 기준</label>
+          <select id="sortSelect" class="sort-select" aria-label="시나리오 정렬 기준">
+            <option value="default">정렬: 기본순</option>
+            <option value="title">정렬: 제목순</option>
+            <option value="playersAsc">정렬: 인원 적은 순</option>
+            <option value="playersDesc">정렬: 인원 많은 순</option>
+          </select>
+        </div>
+      </div>
+      <div class="live-notice" id="liveNotice" role="status" aria-live="polite">
+        테모아 가상 시나리오 목록을 불러왔습니다. 키워드를 검색하거나 조건을 선택해 보세요.
+      </div>
+
+      <!-- 시나리오 카드 목록 -->
+      <section aria-label="시나리오 목록">
+        <div class="scenario-grid" id="scenarioGrid"></div>
+
+        <div class="empty-state" id="emptyState" role="status" aria-live="polite">
+          <h3 class="empty-title">현재 목록과 조건에 일치하는 시나리오가 없습니다.</h3>
+          <p class="empty-desc" id="emptyHint"></p>
+          <button type="button" id="emptyResetBtn" class="btn btn-primary">모든 조건 초기화하기</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="ethics-note">
+      <strong>테모아 (TaleMoa) 서비스 운영 및 AI 윤리 준수 안내 (공개 프로토타입 v5.0)</strong>
+      <ul>
+        <li>실명·전화번호·이메일·현재 위치·비밀번호·API 키 등 개인정보를 수집하거나 저장하지 않습니다.</li>
+        <li>초기 시나리오 12편(TRPG 6편 · 머더 미스터리 6편)은 타인의 저작물을 복제하지 않고 수업 실습을 위해 직접 작성한 가상 예시입니다.</li>
+        <li>브라우저 저장은 현재 주소·현재 브라우저 전용 키(<code>talemoa-w5:scenarios:v1</code>)에만 기록되며, JSON 백업 파일은 평문이므로 공유 전 내용을 확인하세요.</li>
+        <li>사용자 입력값과 복구 JSON 문자열은 <code>textContent</code>로만 표시해 HTML 태그가 실행되지 않도록 처리합니다.</li>
+      </ul>
+      <div class="footer-links">
+        <a href="./about.html" id="aboutFooterLink" class="footer-link">서비스 안내 · 출처 · 저장 범위 · 한계 보기</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 1. 저장 · JSON 백업 · 복구 모달 -->
+  <dialog id="storageDialog" aria-labelledby="storageDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-top">
+        <h3 id="storageDialogTitle">저장 · JSON 백업 · 복구</h3>
+        <button type="button" class="btn btn-sm" id="closeStorageDialogBtn">닫기</button>
+      </div>
+
+      <p id="storageModeNote" style="margin: 0 0 12px; font-size: 0.86rem; color: var(--text-muted);">
+        명시적으로 ‘브라우저 저장’ 버튼을 누를 때만 현재 주소의 브라우저에 저장합니다. (검색어·입력 초안·개인정보 제외)
+      </p>
+
+      <div id="storageStatus" class="storage-box is-unsaved" role="status" aria-live="polite">
+        [미저장] 아직 브라우저에 저장하지 않았습니다.
+      </div>
+
+      <div class="action-bar" style="margin-bottom: 12px;">
+        <button type="button" id="saveBrowserBtn" class="btn btn-primary">브라우저 저장</button>
+        <button type="button" id="exportJsonBtn" class="btn">JSON 백업 내려받기</button>
+        <button type="button" id="downloadCorruptBtn" class="btn" hidden>읽지 못한 원문 내려받기</button>
+        <button type="button" id="deleteStorageBtn" class="btn btn-danger">저장 자료 삭제</button>
+      </div>
+
+      <details class="glossary" style="margin-bottom: 16px;">
+        <summary>저장 범위와 한계 확인 (전용 키 · 유지 범위 · 미저장 항목)</summary>
+        <ul style="margin: 8px 0 2px; padding-left: 18px; color: var(--text-muted);">
+          <li>저장 키: <code>talemoa-w5:scenarios:v1</code> (이 키만 저장·삭제하며 다른 사이트나 키를 지우지 않습니다.)</li>
+          <li>저장 항목: 시나리오 원본 배열(id·제목·유형·장르·인원·진행·줄거리·출처·확인일)과 형식 버전·저장 시각.</li>
+          <li>저장 제외: 입력 중인 초안, 현재 검색어·분류 상태, 실명·연락처·위치·비밀번호·API 키.</li>
+          <li>유지 한계: 같은 주소(프로토콜·호스트·포트)·같은 브라우저 프로필에서만 유지되며 자동 동기화되지 않습니다.</li>
+        </ul>
+      </details>
+
+      <div class="dialog-section" style="margin-top: 0;">
+        <h4>백업 JSON 검사 및 복구 (100 KiB 이하 · 최대 200편)</h4>
+        <div class="field" style="margin-top: 8px;">
+          <label for="importFile" class="field-label">검사할 JSON 파일 선택 (파일 선택만으로 목록은 바뀌지 않음)</label>
+          <input type="file" id="importFile" accept=".json,application/json" aria-describedby="importMessage" />
+        </div>
+        <div id="importMessage" class="banner" role="alert" aria-live="assertive" style="margin-top: 10px; margin-bottom: 0;"></div>
+
+        <div id="previewBox" class="preview-box" hidden>
+          <h4>적용 전 미리보기 (아직 현재 목록은 바뀌지 않았습니다)</h4>
+          <p id="previewSummary" style="margin: 0 0 6px; font-size: 0.87rem;"></p>
+          <ul id="previewList" class="preview-list"></ul>
+          <label class="consent-row" for="confirmReplace">
+            <input type="checkbox" id="confirmReplace" />
+            <span>현재 시나리오 목록 전체를 선택한 JSON 파일 내용으로 교체한다는 점을 확인했습니다. (병합하지 않음)</span>
+          </label>
+          <div class="action-bar">
+            <button type="button" id="applyImportBtn" class="btn btn-primary" disabled>미리보기 적용 (전체 교체)</button>
+            <button type="button" id="cancelImportBtn" class="btn">미리보기 취소</button>
+          </div>
+        </div>
+
+        <div class="action-bar" style="margin-top: 12px;">
+          <button type="button" id="undoRestoreBtn" class="btn" disabled>직전 복원 되돌리기</button>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">복원 적용·되돌리기는 화면 목록만 바꿉니다. 브라우저 저장은 별도로 누르세요.</span>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 2. 가상 시나리오 추가 모달 -->
+  <dialog id="addDialog" aria-labelledby="addDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-top">
+        <h3 id="addDialogTitle">가상 시나리오 추가</h3>
+        <button type="button" class="btn btn-sm" id="closeAddDialogBtn">닫기</button>
+      </div>
+      <p style="margin: 0 0 14px; font-size: 0.86rem; color: var(--text-muted);">
+        수업용 가상 시나리오만 입력하세요. 실명·연락처 등 개인정보는 입력하지 않습니다. 추가 후 ‘브라우저 저장’ 또는 ‘JSON 백업’으로 보관할 수 있습니다.
+      </p>
+
+      <div id="formBanner" class="banner" role="alert" aria-live="assertive"></div>
+
+      <form id="addScenarioForm" novalidate>
+        <div class="form-grid">
+          <div class="field span-full">
+            <label for="inputTitle" class="field-label">시나리오 제목 (필수, 1~40자)</label>
+            <input type="text" id="inputTitle" maxlength="60" aria-describedby="errTitle" placeholder="예: <가상 단편> 안개 항구의 전보" autocomplete="off" />
+            <span class="field-error" id="errTitle"></span>
+          </div>
+
+          <div class="field">
+            <label for="inputType" class="field-label">게임 유형 (필수)</label>
+            <select id="inputType" aria-describedby="errType">
+              <option value="TRPG">TRPG</option>
+              <option value="머더 미스터리">머더 미스터리</option>
+            </select>
+            <span class="field-error" id="errType"></span>
+          </div>
+
+          <div class="field">
+            <label for="inputGenre" class="field-label">선호 장르 (필수)</label>
+            <select id="inputGenre" aria-describedby="errGenre">
+              <option value="판타지">판타지</option>
+              <option value="추리·미스터리">추리·미스터리</option>
+              <option value="호러·오컬트">호러·오컬트</option>
+              <option value="SF">SF</option>
+            </select>
+            <span class="field-error" id="errGenre"></span>
+          </div>
+
+          <div class="field">
+            <label for="inputMode" class="field-label">지원 진행 방식 (필수)</label>
+            <select id="inputMode" aria-describedby="errMode">
+              <option value="일반 GM">일반 GM</option>
+              <option value="AI GM">AI GM (지원 예정)</option>
+              <option value="GM 없음 (자동 진행)">GM 없음 (자동 진행)</option>
+            </select>
+            <span class="field-error" id="errMode"></span>
+          </div>
+
+          <div class="field">
+            <label for="inputMinPlayers" class="field-label">최소 인원 (필수, 1~10 정수)</label>
+            <input type="text" inputmode="numeric" id="inputMinPlayers" aria-describedby="errMinPlayers" placeholder="예: 2" autocomplete="off" />
+            <span class="field-error" id="errMinPlayers"></span>
+          </div>
+
+          <div class="field">
+            <label for="inputMaxPlayers" class="field-label">최대 인원 (필수, 1~10 정수)</label>
+            <input type="text" inputmode="numeric" id="inputMaxPlayers" aria-describedby="errMaxPlayers" placeholder="예: 4" autocomplete="off" />
+            <span class="field-error" id="errMaxPlayers"></span>
+          </div>
+
+          <div class="field span-full">
+            <label for="inputSummary" class="field-label">줄거리 · 스포일러 없음 (선택, 120자 이내)</label>
+            <textarea id="inputSummary" maxlength="160" aria-describedby="errSummary" placeholder="비워 두면 '설명 없음'으로 표시됩니다. 머더 미스터리의 범인·트릭은 적지 마세요."></textarea>
+            <span class="field-error" id="errSummary"></span>
+          </div>
+        </div>
+
+        <div class="action-bar" style="margin-top: 12px;">
+          <button type="submit" id="addSubmitBtn" class="btn btn-primary">시나리오 추가</button>
+          <button type="button" id="addCancelBtn" class="btn">입력 초기화</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 3. 시나리오 상세 모달 -->
+  <dialog id="detailDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-top">
+        <h3 id="dialogTitle">시나리오 개요</h3>
+        <button type="button" class="btn btn-sm" id="closeDialogBtn">닫기</button>
+      </div>
+      <div class="badge-row" id="dialogBadges"></div>
+
+      <div class="dialog-section">
+        <h4>시나리오 자료 정보</h4>
+        <div class="source-box">
+          <p id="dialogSource"></p>
+          <p id="dialogCheckedAt"></p>
+        </div>
+      </div>
+
+      <div class="dialog-section">
+        <h4>시놉시스 (스포일러 없음)</h4>
+        <p id="dialogSummary"></p>
+      </div>
+      <div class="dialog-section">
+        <h4>세계관 · 배경 설정</h4>
+        <p id="dialogBackground"></p>
+      </div>
+      <div class="dialog-section">
+        <h4>플레이 특징 (기획 기준)</h4>
+        <ul class="feature-list" id="dialogFeatures"></ul>
+      </div>
+      <div class="dialog-section">
+        <h4>지원 예정 진행 방식 및 플레이 형태 (향후 구현)</h4>
+        <p id="dialogPlayStyles"></p>
+      </div>
+      <div class="dialog-section">
+        <h4>적용 예정 공통·장르 모듈 (개념 구조)</h4>
+        <div class="module-tags" id="dialogModules"></div>
+      </div>
+      <div class="dialog-note" id="dialogScopeNote">
+        프로토타입 안내: 테모아 v5.0에서는 키워드 검색·분류, 가상 시나리오 추가·삭제, 브라우저 저장, JSON 백업·복구, 접근성 개선까지 구현되어 있습니다.
+      </div>
+      <div class="dialog-note" id="dialogAiNote" hidden>
+        AI GM 안내: 현재 실제 AI 모델은 연동되지 않았습니다. ‘AI GM 지원 예정’은 향후 확장 시 AI 진행 모드를 지원할 시나리오를 구분하기 위한 표기입니다.
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 4. 브라우저 저장 자료 삭제 확인 모달 -->
+  <dialog id="deleteDialog" class="dialog-sm" aria-labelledby="deleteDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-top">
+        <h3 id="deleteDialogTitle">브라우저 저장 자료를 삭제할까요?</h3>
+      </div>
+      <p style="margin: 0 0 16px; color: var(--text-muted); font-size: 0.9rem;">
+        전용 키(<code>talemoa-w5:scenarios:v1</code>)만 삭제합니다.
+        <strong>현재 화면의 목록과 이미 내려받은 JSON 파일은 유지</strong>되며, 다음 새로고침부터 기본 가상 시나리오 12편으로 시작합니다.
+      </p>
+      <div class="action-bar">
+        <button type="button" id="cancelDeleteBtn" class="btn">취소하고 돌아가기</button>
+        <button type="button" id="confirmDeleteBtn" class="btn btn-danger">이 저장 키만 삭제</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 5. 사용자 추가 시나리오 개별 삭제 확인 모달 -->
+  <dialog id="deleteItemDialog" class="dialog-sm" aria-labelledby="deleteItemTitle">
+    <div class="dialog-inner">
+      <div class="dialog-top">
+        <h3 id="deleteItemTitle">추가한 시나리오를 삭제할까요?</h3>
+      </div>
+      <p id="deleteItemDesc" style="margin: 0 0 16px; color: var(--text-muted); font-size: 0.9rem;"></p>
+      <div class="action-bar">
+        <button type="button" id="cancelDeleteItemBtn" class="btn">취소하고 돌아가기</button>
+        <button type="button" id="confirmDeleteItemBtn" class="btn btn-danger">이 시나리오 삭제</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./app.js"></script>
+</body>
+</html>
