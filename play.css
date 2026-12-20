@@ -466,6 +466,35 @@
   gap: 5px;
   margin-top: 5px;
 }
+.palette-btn {
+  min-height: 30px;
+  padding: 0 9px;
+  background: #0c0d10;
+  color: var(--ink-secondary);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.palette-btn:hover {
+  border-color: var(--brass);
+  color: var(--brass-bright);
+  background: var(--brass-soft);
+}
+.doom-pips { display: inline-flex; gap: 5px; align-items: center; }
+.doom-pip { width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--line-strong); background: #0c0d10; }
+.doom-pip.is-lit { background: var(--brass); border-color: var(--brass-bright); }
+.doom-pip.is-danger { background: var(--danger); border-color: #fca5a5; }
+.vtt-room-pill { border: 1px solid var(--line-brass); background: var(--brass-soft); color: var(--brass-bright); font-weight: 700; font-size: 0.78rem; padding: 3px 8px; border-radius: var(--radius-sm); }
+.vtt-timer-pill { border: 1px solid var(--line-strong); background: #0c0d10; border-radius: var(--radius-sm); padding: 4px 10px; font-size: 0.76rem; font-weight: 600; color: var(--brass-bright); font-variant-numeric: tabular-nums; }
+.room-pending-roll { padding: 10px 14px; background: var(--ok-bg); border: 1px solid rgba(74, 222, 128, 0.45); border-radius: var(--radius-sm); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.84rem; color: #dcfce7; }
+.clue-card-item { background: #0e1015; border-left: 2px solid var(--ok); border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 0.8rem; color: var(--ink-primary); margin-bottom: 6px; }
+.open-rooms-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.open-room-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; background: #0e1015; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+.vtt-toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(14px); z-index: 1200; background: #14171f; border: 1px solid var(--brass); color: var(--ink-primary); padding: 9px 18px; border-radius: var(--radius-sm); font-size: 0.84rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; }
+.vtt-toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 /* GM 전용 슬라이드 드로어 */
 .gm-drawer {
