@@ -101,8 +101,8 @@
       }
     } catch {}
 
-    // Cloudflare Pages Function (/api/config) 자동 조회 (배포 환경)
-    if (!url && location.protocol.startsWith("http")) {
+    // Cloudflare Pages Function (/api/config) 자동 조회 (GitHub Pages 정적 호스트에서는 404 방지)
+    if (!url && location.protocol.startsWith("http") && !location.hostname.endsWith(".github.io")) {
       try {
         const res = await fetch("./api/config");
         if (res.ok) {
