@@ -46,6 +46,7 @@
   const vttRoomCodePill = document.getElementById("vttRoomCodePill");
   const vttScenarioTitle = document.getElementById("vttScenarioTitle");
   const vttModeBadge = document.getElementById("vttModeBadge");
+  const vttRainToggleBtn = document.getElementById("vttRainToggleBtn");
   const vttSoundToggleBtn = document.getElementById("vttSoundToggleBtn");
   const vttCopyInviteBtn = document.getElementById("vttCopyInviteBtn");
   const vttExitBtn = document.getElementById("vttExitBtn");
@@ -698,6 +699,7 @@
     const cur = rooms[activeRoom.code]?.room.doom_clock || 1;
     const next = Math.min(4, cur + 1);
     await updateRoomPatch({ doom_clock: next });
+    if (window.TaleMoaSFX) window.TaleMoaSFX.playWarn();
     await postRoomMessage(activeRoom.nickname, "GM", `⚠️ 위기 시계가 ${next} / 4로 전진했습니다!`);
   });
 
@@ -727,6 +729,7 @@
     const rooms = readLocalRooms();
     const clues = [...(rooms[activeRoom.code]?.room.revealed_clues || []), txt];
     await updateRoomPatch({ revealed_clues: clues });
+    if (window.TaleMoaSFX) window.TaleMoaSFX.playChime();
     await postRoomMessage(activeRoom.nickname, "GM", `🔍 [새 단서 공개] ${txt}`);
     showToast("단서 보드에 공개되었습니다!");
   });
@@ -787,9 +790,19 @@
   });
 
   // ---- Topbar Buttons ----
+  if (vttRainToggleBtn) {
+    vttRainToggleBtn.addEventListener("click", () => {
+      if (!window.TaleMoaSFX) return;
+      const on = window.TaleMoaSFX.toggleRain();
+      vttRainToggleBtn.textContent = on ? "🌧 빗소리 켜짐" : "🌧 빗소리 BGM";
+      vttRainToggleBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
   vttSoundToggleBtn.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
-    vttSoundToggleBtn.textContent = soundEnabled ? "🔊 주사위 효과음 켜짐" : "🔇 효과음 꺼짐";
+    if (window.TaleMoaSFX) window.TaleMoaSFX.setEnabled(soundEnabled);
+    vttSoundToggleBtn.textContent = soundEnabled ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐";
     vttSoundToggleBtn.setAttribute("aria-pressed", soundEnabled ? "true" : "false");
   });
 

@@ -25,7 +25,7 @@
           <div class="brand-name">
             <strong>테모아</strong>
             <span>TaleMoa</span>
-            <span class="version-badge" id="appVersionBadge">v3.0</span>
+            <span class="version-badge" id="appVersionBadge">v3.1</span>
           </div>
           <span class="brand-slogan">이야기를 모아, 세계를 열다.</span>
         </div>
@@ -44,15 +44,42 @@
   </nav>
 
   <div class="container">
-    <header class="hero-band">
+    <header class="hero-band hero-pro">
       <div class="hero-copy">
-        <p class="hero-kicker">TRPG · 머더 미스터리 창작 및 온라인 플레이 플랫폼</p>
-        <h1>취향과 인원에 맞는 시나리오를 찾고 바로 플레이하세요</h1>
+        <p class="hero-kicker">TRPG · 머더 미스터리 온라인 플레이 플랫폼</p>
+        <h1>이야기를 모아, 세계를 열다</h1>
         <p>
-          TRPG·머더 미스터리 12편 전 시나리오를 키워드·장르·인원으로 탐색하고,
-          역할 선택·주사위 판정·단서 추리·이어하기까지 브라우저에서 즉시 즐길 수 있습니다.
+          시나리오 탐색부터 실시간 VTT 파티 방, 3D 다면체 주사위, 1:1 밀담, GM 전용 컨트롤까지 —
+          별도 설치 없이 브라우저에서 바로 테이블을 열어 보세요.
         </p>
+        <div class="hero-cta-row">
+          <button type="button" id="heroOpenRoomBtn" class="btn btn-primary">👥 실시간 파티 방 열기</button>
+          <button type="button" id="heroQuickPlayBtn" class="btn">🎲 추천 시나리오 바로 플레이</button>
+        </div>
+        <div class="hero-stats-strip">
+          <span>📚 플레이 가능 13편</span>
+          <span>🎲 3D 다면체 주사위</span>
+          <span>🤫 1:1 밀담 · 비밀 투표</span>
+          <span>🔊 실시간 효과음·빗소리</span>
+        </div>
       </div>
+
+      <aside class="hero-spotlight" aria-label="이달의 추천 시나리오">
+        <span class="spotlight-kicker">🔥 FEATURED · NEW TRPG</span>
+        <h2>수몰지 4번지</h2>
+        <p>
+          새벽 6시 댐 수몰을 앞둔 폐촌 청수리. 숭배파·이용파·탈출파가 뒤엉킨 밤,
+          주사위와 자유로운 선택으로 4번지의 밤을 살아남으세요.
+        </p>
+        <div class="spotlight-meta">
+          <span>TRPG · 호러·오컬트</span>
+          <span>2~4인 · 약 2시간</span>
+        </div>
+        <div class="action-bar" style="margin: 12px 0 0;">
+          <button type="button" id="spotlightRoomBtn" class="btn btn-sm btn-primary">👥 방 열기</button>
+          <button type="button" id="spotlightSoloBtn" class="btn btn-sm">▶ 솔로 체험</button>
+        </div>
+      </aside>
     </header>
 
     <div class="glossary-wrap">
@@ -167,15 +194,13 @@
     </main>
 
     <footer class="ethics-note">
-      <strong>테모아 (TaleMoa) 서비스 운영 및 AI 윤리 준수 안내 (공개 프로토타입 v5.1)</strong>
+      <strong>테모아 (TaleMoa) · 이야기를 모아, 세계를 열다.</strong>
       <ul>
-        <li>실명·전화번호·이메일·현재 위치·비밀번호·API 키 등 개인정보를 수집하거나 저장하지 않습니다.</li>
-        <li>초기 시나리오 12편(TRPG 6편 · 머더 미스터리 6편)은 타인의 저작물을 복제하지 않고 수업 실습을 위해 직접 작성한 가상 예시입니다.</li>
-        <li>브라우저 저장은 현재 주소·현재 브라우저 전용 키(<code>talemoa-w5:scenarios:v1</code>)에만 기록되며, JSON 백업 파일은 평문이므로 공유 전 내용을 확인하세요.</li>
-        <li>사용자 입력값과 복구 JSON 문자열은 <code>textContent</code>로만 표시해 HTML 태그가 실행되지 않도록 처리합니다.</li>
+        <li>브라우저에서 별도 설치 없이 TRPG · 머더 미스터리 시나리오 탐색, 솔로 체험, 실시간 VTT 파티 방을 즐길 수 있습니다.</li>
+        <li>내 시나리오와 진행 기록은 현재 브라우저 전용 저장소 및 JSON 백업으로 안전하게 보관되며, Supabase 연동 시 다중 기기 실시간 플레이를 지원합니다.</li>
       </ul>
       <div class="footer-links">
-        <a href="./about.html" id="aboutFooterLink" class="footer-link">서비스 안내 · 출처 · 저장 범위 · 한계 보기</a>
+        <a href="./about.html" id="aboutFooterLink" class="footer-link">서비스 안내 · 출처 · 저장 범위 · 운영 정책 보기</a>
       </div>
     </footer>
   </div>
@@ -665,7 +690,8 @@
         <span id="vttModeBadge" class="status-pill is-saved">실시간 VTT</span>
       </div>
       <div class="vtt-top-right">
-        <button type="button" id="vttSoundToggleBtn" class="btn btn-sm" aria-pressed="true">🔊 주사위 효과음 켜짐</button>
+        <button type="button" id="vttRainToggleBtn" class="btn btn-sm" aria-pressed="false">🌧 빗소리 BGM</button>
+        <button type="button" id="vttSoundToggleBtn" class="btn btn-sm" aria-pressed="true">🔊 효과음 켜짐</button>
         <button type="button" id="vttCopyInviteBtn" class="btn btn-sm">초대 링크 복사</button>
         <button type="button" id="vttExitBtn" class="btn btn-sm btn-danger">플레이룸 나가기</button>
       </div>
@@ -825,6 +851,7 @@
   <div id="vttToast" class="vtt-toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./sfx.js"></script>
   <script src="./stories.js"></script>
   <script src="./app.js"></script>
   <script src="./room.js"></script>

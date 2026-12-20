@@ -2139,6 +2139,16 @@ ${s.bp.truth}
       });
     }
 
+    const featuredScenario = () => scenarios.find((s) => s.id === "sc-13") || scenarios[0];
+    const heroOpenRoomBtn = document.getElementById("heroOpenRoomBtn");
+    const heroQuickPlayBtn = document.getElementById("heroQuickPlayBtn");
+    const spotlightRoomBtn = document.getElementById("spotlightRoomBtn");
+    const spotlightSoloBtn = document.getElementById("spotlightSoloBtn");
+    if (heroOpenRoomBtn) heroOpenRoomBtn.addEventListener("click", () => window.openTaleMoaRoomModal && window.openTaleMoaRoomModal(featuredScenario()));
+    if (spotlightRoomBtn) spotlightRoomBtn.addEventListener("click", () => window.openTaleMoaRoomModal && window.openTaleMoaRoomModal(featuredScenario()));
+    if (heroQuickPlayBtn) heroQuickPlayBtn.addEventListener("click", () => openPlaySession(featuredScenario(), heroQuickPlayBtn));
+    if (spotlightSoloBtn) spotlightSoloBtn.addEventListener("click", () => openPlaySession(featuredScenario(), spotlightSoloBtn));
+
     playActionForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const val = playActionInput.value;
