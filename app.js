@@ -1013,13 +1013,13 @@ const APP_ID = "talemoa-scenarios";
       } else if (hasSave) {
         badgeRow.appendChild(el("span", "badge badge-resume", "진행 중"));
       }
-      const playBtn = el("button", "btn-play", hasSave ? "▶ 이어하기" : "▶ 솔로");
+      const playBtn = el("button", "btn-play", hasSave ? "이어하기" : "솔로");
       playBtn.type = "button";
       playBtn.setAttribute("aria-label", `${item.title} 솔로 플레이 시작`);
       playBtn.addEventListener("click", () => openPlaySession(item, playBtn));
       actions.appendChild(playBtn);
 
-      const roomBtn = el("button", "btn btn-sm", "👥 방");
+      const roomBtn = el("button", "btn btn-sm", "파티 방");
       roomBtn.type = "button";
       roomBtn.setAttribute("aria-label", `${item.title} 실시간 파티 방 열기`);
       roomBtn.addEventListener("click", () => {

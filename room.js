@@ -223,12 +223,12 @@
 
     if (url && key && window.supabase && typeof window.supabase.createClient === "function") {
       supabaseClient = window.supabase.createClient(url, key);
-      roomTransportBadge.textContent = "🟢 Supabase 글로벌 실시간 연결됨";
+      roomTransportBadge.textContent = "Supabase 글로벌 실시간";
       roomTransportBadge.className = "status-pill is-saved";
       sbCfgStatus.textContent = "Supabase Realtime이 활성화되어 다른 기기와 실시간 동기화됩니다.";
     } else {
       supabaseClient = null;
-      roomTransportBadge.textContent = "🔵 로컬 실시간 모드 (멀티탭 즉시 테스트)";
+      roomTransportBadge.textContent = "로컬 멀티탭 실시간";
       roomTransportBadge.className = "status-pill is-unsaved";
       sbCfgStatus.textContent = "Supabase 키를 입력하면 전 세계 기기 간 실시간 멀티플레이로 자동 전환됩니다.";
     }
@@ -333,7 +333,7 @@
     if (!roomData || !activeRoom) return;
     vttRoomCodePill.textContent = roomData.room_code;
     vttScenarioTitle.textContent = `${roomData.scenario_title} (${roomData.scenario_type})`;
-    vttModeBadge.textContent = activeRoom.mode === "supabase" ? "🟢 글로벌 실시간" : "🔵 멀티탭 실시간";
+    vttModeBadge.textContent = activeRoom.mode === "supabase" ? "글로벌 실시간" : "로컬 실시간";
 
     const catalog = window.TALEMOA_STORIES || {};
     const st = catalog[roomData.scenario_id];
@@ -369,8 +369,8 @@
       const meta = el("div", "vtt-member-meta");
       meta.appendChild(el("span", "vtt-member-name", `${pl.nickname}${pl.client_id === clientId ? " (나)" : ""}`));
       const subTxt = pl.role === "GM"
-        ? "👑 진행자 (GM)"
-        : (pl.character_json ? `${pl.character_json.gender}·${pl.character_json.job}` : "🎲 캐릭터 대기 중");
+        ? "진행자 (GM)"
+        : (pl.character_json ? `${pl.character_json.gender} · ${pl.character_json.job}` : "캐릭터 대기 중");
       meta.appendChild(el("span", "vtt-member-sub", subTxt));
       row.appendChild(meta);
       vttMemberList.appendChild(row);
@@ -875,7 +875,7 @@
     vttRainToggleBtn.addEventListener("click", () => {
       if (!window.TaleMoaSFX) return;
       const on = window.TaleMoaSFX.toggleRain();
-      vttRainToggleBtn.textContent = on ? "🌧 빗소리 켜짐" : "🌧 빗소리 BGM";
+      vttRainToggleBtn.textContent = on ? "빗소리 켜짐" : "빗소리 BGM";
       vttRainToggleBtn.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }
@@ -883,7 +883,7 @@
   vttSoundToggleBtn.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
     if (window.TaleMoaSFX) window.TaleMoaSFX.setEnabled(soundEnabled);
-    vttSoundToggleBtn.textContent = soundEnabled ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐";
+    vttSoundToggleBtn.textContent = soundEnabled ? "효과음 켜짐" : "효과음 꺼짐";
     vttSoundToggleBtn.setAttribute("aria-pressed", soundEnabled ? "true" : "false");
   });
 
