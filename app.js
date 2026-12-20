@@ -1719,7 +1719,7 @@ const APP_ID = "talemoa-scenarios";
           const rollBtn = el(
             "button",
             "btn btn-primary",
-            `🎲 ${pc.dieLabel} ${pc.statLabel} 판정 주사위 굴리기 (보정 ${fmtMod(pc.bonus)})`
+            `🎲 ${pc.dieLabel} ${pc.statLabel} 굴리기 (기준 ${pc.targetDc || 11} 이상 · 보정 ${fmtMod(pc.bonus)})`
           );
           rollBtn.type = "button";
           rollBtn.id = "executePendingRollBtn";
@@ -1977,6 +1977,7 @@ ${s.bp.truth}
         statLabel: statObj.label,
         dieSides: 20,
         dieLabel: "1d20",
+        targetDc: 11,
         bonus: totalBonus,
         wantsResolve,
         wantsMove
@@ -1985,8 +1986,8 @@ ${s.bp.truth}
       appendPlayMsg(
         "gm",
         "로컬 GM · 주사위 판정 요청",
-        `"${text}" — 흥미로운 시도입니다! [${statObj.label}] 판정(1d20 ${fmtMod(totalBonus)})이 필요합니다.
-아래 주사위 버튼을 눌러 직접 판정을 굴려 주세요!`
+        `"${text}" — [${statObj.label}] 판정이 필요합니다! (성공 기준: 11 이상 · 내 보정 ${fmtMod(totalBonus)})
+아래 주사위 버튼을 눌러 1d20을 굴려 주세요!`
       );
       persistPlaySession();
       updatePlayHud();

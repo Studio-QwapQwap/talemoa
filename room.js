@@ -51,6 +51,7 @@
   const gmClockPlusBtn = document.getElementById("gmClockPlusBtn");
   const gmReqStatSelect = document.getElementById("gmReqStatSelect");
   const gmReqDieSelect = document.getElementById("gmReqDieSelect");
+  const gmReqTargetInput = document.getElementById("gmReqTargetInput");
   const gmSendRollReqBtn = document.getElementById("gmSendRollReqBtn");
   const gmClueInput = document.getElementById("gmClueInput");
   const gmRevealClueBtn = document.getElementById("gmRevealClueBtn");
@@ -191,7 +192,8 @@
     const pr = roomData.pending_roll;
     if (!isGm && pr && pr.id) {
       roomPendingRollBox.hidden = false;
-      roomPendingRollText.textContent = `[GM 판정 요청] ${pr.statLabel} (${pr.dieLabel}) — 아래 버튼을 눌러 주사위를 굴려 주세요!`;
+      const targetTxt = pr.targetDc ? ` · 목표 ${pr.targetDc} 이상` : "";
+      roomPendingRollText.textContent = `[GM 판정 요청] ${pr.statLabel} (${pr.dieLabel}${targetTxt}) — 주사위를 굴려 주세요!`;
       roomAnswerRollBtn.textContent = `🎲 ${pr.dieLabel} ${pr.statLabel} 굴리기`;
       roomAnswerRollBtn.dataset.rollJson = JSON.stringify(pr);
     } else {
@@ -428,10 +430,11 @@
   gmSendRollReqBtn.addEventListener("click", async () => {
     const statLabel = gmReqStatSelect.value;
     const dieSides = Number(gmReqDieSelect.value);
+    const targetDc = Number(gmReqTargetInput ? gmReqTargetInput.value : 12) || 12;
     const dieLabel = `1d${dieSides}`;
-    const pr = { id: Date.now(), statLabel, dieSides, dieLabel };
+    const pr = { id: Date.now(), statLabel, dieSides, dieLabel, targetDc };
     await updateRoomPatch({ pending_roll: pr });
-    await postRoomMessage(activeRoom.nickname, "GM", `🎲 [판정 요청] 플레이어는 ${statLabel} (${dieLabel}) 주사위를 굴려 주세요!`);
+    await postRoomMessage(activeRoom.nickname, "GM", `🎲 [판정 요청] ${statLabel} (${dieLabel}, 목표 ${targetDc} 이상) 주사위를 굴려 주세요!`);
   });
 
   gmRevealClueBtn.addEventListener("click", async () => {
@@ -483,8 +486,10 @@
     const val = rollDie(pr.dieSides);
     const bonus = activeRoom.character ? (activeRoom.character.stats.investigate || 0) : 0;
     const total = val + bonus;
+    const targetDc = pr.targetDc || 12;
+    const outcome = total >= targetDc ? "성공" : "실패";
     await updateRoomPatch({ pending_roll: null });
-    await postRoomMessage(activeRoom.nickname, "DICE", `${pr.statLabel} (${pr.dieLabel}) 판정: [${val}] ${bonus >= 0 ? "+" : ""}${bonus} = ${total}`);
+    await postRoomMessage(activeRoom.nickname, "DICE", `${pr.statLabel} (${pr.dieLabel}, 기준 ${targetDc}+): [${val}] ${bonus >= 0 ? "+" : ""}${bonus} = ${total} → ${outcome}! (GM이 결과를 서술해 주세요)`);
   });
 
   // ---- Chat & Free Dice Tray ----
