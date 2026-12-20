@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0d10'/%3E%3Cpath d='M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z' fill='%23c8a252'/%3E%3C/svg%3E" />
+  <title>세션 테이블 — 테모아 (TaleMoa)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="./style.css?v=5.0" />
+  <link rel="stylesheet" href="./play.css?v=5.0" />
+</head>
+<body class="play-body">
+  <a href="#stageMain" class="skip-link">세션 무대 바로가기</a>
+
+  <!-- 상단 세션 바 -->
+  <header class="session-bar">
+    <div class="session-bar-left">
+      <a href="./index.html" class="btn btn-ghost btn-sm" id="backToArchiveBtn">← 서고로 돌아가기</a>
+      <span id="sessionCodePill" class="vtt-room-pill">SOLO</span>
+      <strong id="sessionTitle" class="session-title">수몰지 4번지</strong>
+      <span id="sessionModePill" class="status-pill">솔로 세션</span>
+    </div>
+    <div class="session-bar-right">
+      <div class="doom-wrap" title="위기 시계">
+        <span class="micro-label">위기 시계</span>
+        <div id="sessionDoomPips" class="doom-pips">
+          <span class="doom-pip is-lit"></span>
+          <span class="doom-pip"></span>
+          <span class="doom-pip"></span>
+          <span class="doom-pip"></span>
+        </div>
+      </div>
+      <span id="sessionTimerPill" class="vtt-timer-pill">대기 · 00:00</span>
+      <button type="button" id="rainBgmBtn" class="btn btn-sm" aria-pressed="false">빗소리</button>
+      <button type="button" id="sfxToggleBtn" class="btn btn-sm" aria-pressed="true">효과음 켜짐</button>
+      <button type="button" id="copyRoomLinkBtn" class="btn btn-sm" hidden>초대 링크 복사</button>
+      <button type="button" id="toggleGmDrawerBtn" class="btn btn-primary btn-sm" hidden>GM 컨트롤</button>
+    </div>
+  </header>
+
+  <!-- 입장 게이트 (파티 방 로비 또는 캐릭터 주사위 생성) -->
+  <section id="entryGate" class="entry-gate" aria-label="세션 입장 준비">
+    <div class="entry-card">
+      <div class="entry-head">
+        <span class="hero-kicker" id="entryKicker">SESSION ENTRY</span>
+        <h1 id="entryTitle">수몰지 4번지</h1>
+        <p id="entrySummary" class="entry-desc"></p>
+      </div>
+
+      <!-- 모드 선택 탭 -->
+      <div class="entry-mode-tabs" role="tablist">
+        <button type="button" class="entry-tab is-active" data-entry-mode="solo" role="tab">솔로 플레이 (로컬 GM)</button>
+        <button type="button" class="entry-tab" data-entry-mode="room" role="tab">실시간 파티 방 (GM · 플레이어)</button>
+      </div>
+
+      <!-- 방 입장/생성 영역 -->
+      <div id="entryRoomFields" class="entry-room-box" hidden>
+        <div class="form-grid">
+          <div class="field">
+            <label for="entryNickInput" class="field-label">내 닉네임</label>
+            <input type="text" id="entryNickInput" maxlength="20" placeholder="예: 사비" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="entryRoleSelect" class="field-label">역할 선택</label>
+            <select id="entryRoleSelect">
+              <option value="GM">GM (진행자 맡기)</option>
+              <option value="PLAYER">플레이어 참가</option>
+            </select>
+          </div>
+        </div>
+        <div class="room-lobby-actions" style="margin-top: 12px;">
+          <button type="button" id="entryCreateRoomBtn" class="btn btn-primary">새 실시간 방 열기</button>
+          <div class="room-join-inline">
+            <label for="entryJoinCodeInput" class="skip-link">초대 코드</label>
+            <input type="text" id="entryJoinCodeInput" maxlength="10" placeholder="방 코드 (예: TM-A1B2)" autocomplete="off" />
+            <button type="button" id="entryJoinRoomBtn" class="btn">코드로 참가</button>
+          </div>
+        </div>
+        <p id="entryRoomMsg" class="entry-msg"></p>
+        <div style="margin-top: 12px;">
+          <span class="field-label">열려 있는 파티 방 (클릭 1번으로 바로 참가)</span>
+          <div id="entryOpenRooms" class="open-rooms-list"></div>
+        </div>
+      </div>
+
+      <!-- 솔로 캐릭터 주사위 생성 영역 (결과표 GM 비공개) -->
+      <div id="entrySoloFields" class="entry-solo-box">
+        <div class="stat-roll-top" style="margin-bottom: 10px;">
+          <span class="field-label" style="margin: 0;">GM 안내에 따라 주사위를 굴려 캐릭터를 정하세요 (결과표는 GM 비공개)</span>
+          <button type="button" id="entryRollAllBtn" class="btn btn-sm">한 번에 모두 굴리기</button>
+        </div>
+        <div class="field" style="margin-bottom: 10px;">
+          <label for="entryCharName" class="field-label">캐릭터 이름 (선택)</label>
+          <input type="text" id="entryCharName" maxlength="20" placeholder="예: 한서윤" autocomplete="off" />
+        </div>
+        <div class="entry-dice-rows">
+          <div class="entry-dice-row">
+            <span>① 성별 (1d6) → <strong id="entryGenderVal">대기 중</strong></span>
+            <button type="button" id="entryRollGenderBtn" class="btn btn-sm">1d6 굴리기</button>
+          </div>
+          <div class="entry-dice-row">
+            <span>② <span id="entryJobKind">직업 · 배경</span> (1d6) → <strong id="entryJobVal">대기 중</strong></span>
+            <button type="button" id="entryRollJobBtn" class="btn btn-sm">1d6 굴리기</button>
+          </div>
+          <div class="entry-dice-row">
+            <span>③ 보유 특기 (1d6) → <strong id="entryTraitVal">대기 중</strong></span>
+            <button type="button" id="entryRollTraitBtn" class="btn btn-sm">1d6 굴리기</button>
+          </div>
+          <div class="entry-dice-row">
+            <span>④ 능력치 (각 1d20)</span>
+            <button type="button" id="entryRollStatsBtn" class="btn btn-sm">1d20 능력치 굴리기</button>
+          </div>
+        </div>
+        <div id="entryStatsGrid" class="rolled-stats-grid" style="margin-top: 8px;"></div>
+        <div class="action-bar" style="margin-top: 14px;">
+          <button type="button" id="entryStartSoloBtn" class="btn btn-primary" disabled>4개 주사위를 모두 굴려주세요</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5영역 전용 VTT 워크스페이스 (왼쪽 · 중앙 · 오른쪽 + 하단 독 + GM 드로어) -->
+  <main id="stageMain" class="tabletop-shell" hidden>
+    <div class="tabletop-upper">
+      <!-- 왼쪽: 파티원 목록, 캐릭터 초상화 및 상태 -->
+      <aside class="panel-left" aria-label="파티원 및 상태">
+        <div class="panel-head">파티원 · 상태</div>
+        <div id="partyList" class="party-list"></div>
+
+        <div class="panel-head" style="margin-top: 14px;">공개 단서 보드</div>
+        <div id="stageClueList" class="clue-list">
+          <p class="muted-small">아직 공개된 단서가 없습니다.</p>
+        </div>
+      </aside>
+
+      <!-- 중앙: 현재 장소 배경, 등장인물, 상황 묘사, 전원 동기화 주사위 연출 -->
+      <section id="centerStage" class="panel-center" data-genre="호러·오컬트" aria-label="현재 장면 무대">
+        <div class="stage-backdrop">
+          <div class="stage-meta-top">
+            <span id="stageSceneBadge" class="stage-badge">SCENE 01</span>
+            <span id="stageLocationText" class="stage-location">청수리 다리</span>
+          </div>
+          <h2 id="stageSceneTitle" class="stage-title">1장 · 물소리 울리는 청수리 다리</h2>
+
+          <!-- 등장인물 스탠딩/초상화 슬롯 -->
+          <div id="stageActors" class="stage-actors" aria-label="현재 등장인물"></div>
+
+          <!-- 현재 상황 묘사 카드 -->
+          <div class="stage-narration-box">
+            <p id="stageNarration" class="stage-narration"></p>
+          </div>
+
+          <!-- 추천 행동 선택 (솔로 모드) 또는 GM 판정 요청 배너 (멀티 모드) -->
+          <div id="stageActionArea" class="stage-action-area"></div>
+        </div>
+
+        <!-- 전원 공유 3D 주사위 굴림 연출 오버레이 -->
+        <div id="sharedDiceOverlay" class="dice-stage-overlay" aria-live="assertive">
+          <div id="sharedDiceCard" class="dice-stage-card">
+            <span id="sharedDiceWho" class="dice-who">탐험가 · 1d20 관찰</span>
+            <div id="sharedDiceCube" class="dice-cube">20</div>
+            <span id="sharedDiceResult" class="dice-result">굴리는 중...</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 오른쪽: 실시간 대화, 1:1 밀담, 행동 선언, 판정 결과 -->
+      <aside class="panel-right" aria-label="실시간 대화 및 판정 로그">
+        <div class="chat-tab-bar" role="tablist">
+          <button type="button" class="chat-tab is-active" data-log-tab="public" role="tab">세션 로그 · 대화</button>
+          <button type="button" class="chat-tab" data-log-tab="whisper" role="tab">1:1 밀담</button>
+        </div>
+
+        <div id="publicLogFeed" class="log-feed" role="log" aria-live="polite"></div>
+        <div id="whisperLogFeed" class="log-feed" role="log" aria-live="polite" hidden></div>
+
+        <div class="chat-composer">
+          <div id="whisperTargetBar" class="whisper-bar" hidden>
+            <label for="whisperTargetSel" class="micro-label">밀담 대상</label>
+            <select id="whisperTargetSel"></select>
+          </div>
+          <form id="sessionChatForm" class="chat-form" novalidate>
+            <label for="sessionChatInput" class="skip-link">행동 선언 또는 대사 입력</label>
+            <input type="text" id="sessionChatInput" autocomplete="off" placeholder="행동 선언, 캐릭터 대사를 입력하세요..." />
+            <button type="submit" class="btn btn-primary btn-sm">전송</button>
+          </form>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 하단: 내 캐릭터 시트, 소지품, 특기, 채팅 팔레트 -->
+    <footer class="panel-bottom" aria-label="내 캐릭터 시트 및 채팅 팔레트">
+      <div class="bottom-sheet">
+        <div class="sheet-id">
+          <strong id="bottomCharName">모험가</strong>
+          <span id="bottomCharMeta">성별 · 직업</span>
+        </div>
+        <div id="bottomStatsRow" class="sheet-stats"></div>
+      </div>
+
+      <div class="bottom-inventory">
+        <span class="micro-label">특기 · 소지품</span>
+        <div id="bottomInventoryTags" class="sheet-tags"></div>
+      </div>
+
+      <div class="bottom-palette">
+        <span class="micro-label">채팅 팔레트 (전원 공유 주사위)</span>
+        <div id="bottomPaletteBtns" class="bottom-palette-row">
+          <button type="button" class="palette-btn" data-die="20" data-stat="관찰(PER)">1d20 관찰</button>
+          <button type="button" class="palette-btn" data-die="20" data-stat="화술(CHA)">1d20 화술</button>
+          <button type="button" class="palette-btn" data-die="20" data-stat="손재주(DEX)">1d20 손재주</button>
+          <button type="button" class="palette-btn" data-die="20" data-stat="배짱(WIL)">1d20 배짱</button>
+          <button type="button" class="palette-btn" data-die="100" data-stat="이성(SAN)">1d100 이성</button>
+          <button type="button" class="palette-btn" data-die="6" data-stat="결과표">1d6</button>
+          <button type="button" class="palette-btn" data-die="4" data-stat="피해">1d4</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- GM 전용 슬라이드 드로어 (장면 전환 · NPC 조작 · 비공개 단서 · 판정 요청) -->
+    <aside id="gmDrawer" class="gm-drawer" hidden aria-label="GM 전용 진행 패널">
+      <div class="gm-drawer-head">
+        <strong>GM 전용 진행 패널 (비공개)</strong>
+        <button type="button" id="closeGmDrawerBtn" class="btn btn-sm">닫기</button>
+      </div>
+      <div class="gm-drawer-body">
+        <div class="gm-block">
+          <span class="micro-label">시나리오 장면 전환 (중앙 무대 즉시 변경)</span>
+          <div id="gmSceneBtns" class="gm-scene-btns"></div>
+        </div>
+
+        <div class="gm-block">
+          <span class="micro-label">NPC 조작 (NPC 이름으로 대사·행동 출력)</span>
+          <div class="gm-npc-row">
+            <input type="text" id="gmNpcNameInput" placeholder="NPC 이름 (예: 박 영감)" autocomplete="off" />
+            <input type="text" id="gmNpcLineInput" placeholder="NPC 대사 또는 행동..." autocomplete="off" />
+            <button type="button" id="gmNpcSpeakBtn" class="btn btn-sm">NPC 출력</button>
+          </div>
+        </div>
+
+        <div class="gm-block">
+          <span class="micro-label">판정 요청 (목표 기준치 제시)</span>
+          <div class="gm-roll-row">
+            <select id="gmStatSel">
+              <option value="관찰(PER)">관찰(PER)</option>
+              <option value="화술(CHA)">화술(CHA)</option>
+              <option value="손재주(DEX)">손재주(DEX)</option>
+              <option value="배짱(WIL)">배짱(WIL)</option>
+            </select>
+            <select id="gmDieSel">
+              <option value="20">1d20</option>
+              <option value="100">1d100</option>
+              <option value="6">1d6</option>
+            </select>
+            <input type="number" id="gmDcInput" min="1" max="100" value="12" aria-label="목표 기준치" />
+            <button type="button" id="gmSendCheckBtn" class="btn btn-primary btn-sm">판정 요청</button>
+          </div>
+        </div>
+
+        <div class="gm-block">
+          <span class="micro-label">비공개 단서 공개 · 위기 시계</span>
+          <div class="action-bar" style="margin-bottom: 8px;">
+            <button type="button" id="gmClockMinus" class="btn btn-sm">시계 -1</button>
+            <button type="button" id="gmClockPlus" class="btn btn-sm">시계 +1</button>
+            <button type="button" id="gmNextPhase" class="btn btn-sm">페이즈 전환</button>
+          </div>
+          <div class="play-input-row">
+            <input type="text" id="gmClueInput" placeholder="공개할 단서 내용..." autocomplete="off" />
+            <button type="button" id="gmClueBtn" class="btn btn-sm">단서 공개</button>
+          </div>
+        </div>
+
+        <div class="gm-block">
+          <span class="micro-label">GM 비공개 시나리오 노트</span>
+          <p id="gmPrivateNote" class="muted-small" style="margin: 4px 0 0;"></p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="playToast" class="vtt-toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./sfx.js?v=5.0"></script>
+  <script src="./stories.js?v=5.0"></script>
+  <script src="./play.js?v=5.0"></script>
+</body>
+</html>

@@ -3,99 +3,75 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>서비스 안내 — 테모아 (TaleMoa) v5.1</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23111827'/%3E%3Cpath d='M12 2.5L14.8 9.2L21.5 12L14.8 14.8L12 21.5L9.2 14.8L2.5 12L9.2 9.2L12 2.5Z' fill='%23E5BC6E'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%23111827'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./style.css?v=4.0" />
+  <title>서비스 안내 — 테모아 (TaleMoa)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0d10'/%3E%3Cpath d='M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z' fill='%23c8a252'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="./style.css?v=5.0" />
 </head>
 <body>
   <a href="#aboutMain" class="skip-link">본문 바로가기</a>
 
-  <nav class="topbar" aria-label="테모아 안내 상단 이동">
+  <nav class="topbar" aria-label="테모아 상단 이동">
     <div class="topbar-inner">
-      <div class="brand-lockup">
+      <a href="./index.html" class="brand-lockup">
         <div class="brand-mark" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2.5L14.8 9.2L21.5 12L14.8 14.8L12 21.5L9.2 14.8L2.5 12L9.2 9.2L12 2.5Z" fill="#E5BC6E"/>
-            <circle cx="12" cy="12" r="2.2" fill="#111827"/>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5L14.8 9.2L21.5 12L14.8 14.8L12 21.5L9.2 14.8L2.5 12L9.2 9.2L12 2.5Z" fill="#C8A252"/>
+            <circle cx="12" cy="12" r="2.2" fill="#0C0D10"/>
           </svg>
         </div>
         <div class="brand-text">
           <div class="brand-name">
             <strong>테모아</strong>
             <span>TaleMoa</span>
-            <span class="version-badge">v5.1</span>
           </div>
-          <span class="brand-slogan">이야기를 모아, 세계를 열다.</span>
         </div>
-      </div>
+      </a>
 
       <div class="topbar-actions">
-        <a href="./index.html" id="backToAppTop" class="btn btn-primary">← 시나리오 탐색기로 돌아가기</a>
+        <a href="./index.html" id="backToAppTop" class="btn btn-primary btn-sm">← 시나리오 서고로 돌아가기</a>
       </div>
     </div>
   </nav>
 
   <div class="container">
-    <header class="hero-band">
+    <header class="hero-editorial" style="grid-template-columns: 1fr; padding-bottom: 24px; margin-bottom: 24px;">
       <div class="hero-copy">
-        <p class="hero-kicker">서비스 안내 · 출처 · 저장 범위 · 남은 한계</p>
-        <h1>테모아 (TaleMoa) 사용 범위와 운영 기준</h1>
-        <p>
-          테모아는 TRPG·머더 미스터리 시나리오를 조건에 맞게 탐색하고 가상 시나리오를 추가·보관하는
-          수업용 정적 웹 프로토타입(v5.1)입니다. 실제 기능과 향후 확장 계획을 구분해 안내합니다.
+        <p class="hero-kicker">ABOUT TALEMOA · PLATFORM GUIDE</p>
+        <h1>이야기를 모아, 세계를 열다.</h1>
+        <p class="hero-lead">
+          테모아(TaleMoa)는 TRPG와 머더 미스터리 시나리오를 탐색·등록하고,
+          별도 프로그램 설치 없이 브라우저 전용 세션 테이블에서 바로 플레이할 수 있는 온라인 플랫폼입니다.
         </p>
       </div>
     </header>
 
     <main id="aboutMain" tabindex="-1">
-      <div class="about-banner" role="note">
-        <strong>현재 버전(v5.1) 안내:</strong> 로그인·결제·유료 API·서버 DB·실시간 다중 플레이룸·외부 LLM API 연동은 포함되지 않았습니다.
-        단, 외부 API 키 없이 브라우저 안에서 동작하는 <strong>자체 규칙 기반 로컬 GM 플레이 체험</strong>(2d6 주사위 판정·자유 행동 해석·단서 추리)을 제공합니다.
-      </div>
-
       <div class="about-grid">
         <section class="about-card" aria-labelledby="secScope">
-          <h2 id="secScope">1. 구현된 핵심 기능</h2>
+          <h2 id="secScope">1. 주요 기능</h2>
           <ul>
-            <li><strong>검색·분류·정렬:</strong> 제목·줄거리 키워드 검색(공백만 입력 시 검색어만 해제), 유형(TRPG·머더 미스터리)·장르·인원(1~10인)·진행 방식 AND 필터, 4종 정렬.</li>
-            <li><strong>가상 시나리오 추가·삭제:</strong> 필수값·인원 범위(1~10명, 최소≤최대)·전체 목록 중복 검사 후 추가, 사용자 추가 항목 개별 삭제.</li>
-            <li><strong>저장·JSON 백업·복구:</strong> 명시적 브라우저 저장, 100 KiB·200건 이하 JSON 스키마 검사, 적용 전 미리보기·동의 확인·취소·1회 되돌리기.</li>
-            <li><strong>로컬 GM 플레이 체험 (API 키 미사용):</strong> 모든 시나리오에서 ‘▶ 플레이’로 TRPG 2d6 주사위 판정·자유 행동 해석·장면 전개 또는 머더 미스터리 단서 조사·알리바이 심문·최종 범인 투표를 바로 체험.</li>
-            <li><strong>접근성:</strong> 본문 바로가기, 키보드 초점 표시, 모달 닫힘·Escape 취소 시 초점 복귀, 320 CSS px 좁은 화면 및 200% 확대 대응.</li>
-          </ul>
-        </section>
-
-        <section class="about-card" aria-labelledby="secSources">
-          <h2 id="secSources">2. 자료 출처와 이용 조건</h2>
-          <ul>
-            <li><strong>기본 시나리오 12편(TRPG 6편·머더 미스터리 6편):</strong> 타인의 시나리오·룰북·이미지를 복제하지 않고 수업 실습용으로 직접 창작한 가상 자료입니다.</li>
-            <li><strong>외부 자원 미사용:</strong> 외부 CDN 폰트·외부 지도·외부 API 호출 없이 로컬 정적 파일(<code>index.html</code>, <code>style.css</code>, <code>app.js</code>, <code>about.html</code>)만으로 동작합니다.</li>
-            <li><strong>재사용 유의:</strong> 공개 저장소에 올린 파일에 라이선스가 자동 부여되지 않으므로, 별도 허용 표시가 없는 자료를 무단 재배포하지 않습니다.</li>
+            <li><strong>시나리오 서고:</strong> 제목·줄거리 검색, 유형(TRPG·머더 미스터리)·장르·인원(1~10인)·진행 방식 필터, 정렬 및 크리에이터 시나리오 등록.</li>
+            <li><strong>전용 5영역 세션 테이블:</strong> 중앙 무대(장소·등장인물·상황 묘사·전원 공유 3D 주사위 연출), 왼쪽 파티원·단서 보드, 오른쪽 실시간 대화·1:1 밀담, 하단 내 캐릭터 시트·소지품·채팅 팔레트, GM 전용 진행 드로어(장면 전환·NPC 조작·판정 요청).</li>
+            <li><strong>보관 및 JSON 백업:</strong> 브라우저 로컬 보관 및 JSON 파일 내보내기·검증·미리보기 복구.</li>
           </ul>
         </section>
 
         <section class="about-card" aria-labelledby="secStorage">
-          <h2 id="secStorage">3. 저장 범위와 개인정보</h2>
+          <h2 id="secStorage">2. 데이터 보관 및 개인정보</h2>
           <ul>
-            <li><strong>저장 위치:</strong> 전용 키 <code>talemoa-w5:scenarios:v1</code>로 현재 출처(프로토콜·호스트·포트)와 현재 브라우저 프로필에만 저장됩니다.</li>
-            <li><strong>유지 한계:</strong> 다른 기기·브라우저와 자동 동기화되지 않으며 브라우저 데이터 삭제 시 사라질 수 있습니다. 필요한 목록은 JSON 파일로 백업하세요.</li>
-            <li><strong>개인정보 비수집:</strong> 실명·연락처·이메일·비밀번호·API 키 등 개인정보를 수집하거나 저장하지 않습니다. 입력란에도 개인정보를 넣지 마세요.</li>
-            <li><strong>호스팅 기록:</strong> 본 페이지에는 자체 분석·광고 도구가 없으나, 공개 호스팅 제공자(GitHub Pages)의 운영·보안 기록은 제공자 정책을 따릅니다.</li>
-          </ul>
-        </section>
-
-        <section class="about-card" aria-labelledby="secLimits">
-          <h2 id="secLimits">4. 남은 한계와 확인 범위</h2>
-          <ul>
-            <li><strong>미구현 기능:</strong> 사용자 계정·서버 동기화·공동 편집·실시간 온라인 플레이룸·실제 AI GM 모델 연동·추가한 시나리오 수정 기능.</li>
-            <li><strong>접근성 확인 범위:</strong> 데스크톱 Chrome 키보드 탐색·초점 복귀·200% 확대·320 CSS px 폭은 직접 확인했으나, 접근성 완전 준수를 보증하지 않으며 스크린리더(NVDA/VoiceOver) 및 실물 모바일 기기 시험은 미확인입니다.</li>
-            <li><strong>로컬↔공개 이동:</strong> 로컬 주소와 공개 주소는 출처가 달라 브라우저 저장소가 분리됩니다. 이동 시 JSON 백업을 내려받아 대상 주소에서 복구하세요.</li>
+            <li><strong>로컬 보관:</strong> 등록한 시나리오와 진행 상태는 현재 브라우저 저장소에 보관되며, JSON 백업으로 다른 기기로 옮길 수 있습니다.</li>
+            <li><strong>개인정보 비수집:</strong> 실명·전화번호·이메일·비밀번호 등 민감한 개인정보를 수집하지 않습니다.</li>
+            <li><strong>실시간 방 자동 정리:</strong> 모든 참가자가 퇴장하거나 탭을 닫으면 빈 파티 방은 자동으로 정리됩니다.</li>
           </ul>
         </section>
       </div>
 
       <div class="about-actions">
-        <a href="./index.html" id="backToAppBottom" class="btn btn-primary">시나리오 탐색기(index.html)로 돌아가기</a>
+        <a href="./index.html" id="backToAppBottom" class="btn btn-primary">← 시나리오 서고로 돌아가기</a>
       </div>
     </main>
   </div>

@@ -991,7 +991,7 @@ const APP_ID = "talemoa-scenarios";
       card.appendChild(moduleTags);
 
       const footer = el("div", "card-footer");
-      footer.appendChild(el("span", "", item.isUserAdded ? "직접 추가 가상 자료" : "가상 예시 시나리오"));
+      footer.appendChild(el("span", "", item.isUserAdded ? "크리에이터 등록" : "테모아 오리지널"));
 
       const actions = el("div", "card-actions");
       if (item.isUserAdded) {
@@ -1013,18 +1013,14 @@ const APP_ID = "talemoa-scenarios";
       } else if (hasSave) {
         badgeRow.appendChild(el("span", "badge badge-resume", "진행 중"));
       }
-      const playBtn = el("button", "btn-play", hasSave ? "이어하기" : "솔로");
-      playBtn.type = "button";
-      playBtn.setAttribute("aria-label", `${item.title} 솔로 플레이 시작`);
-      playBtn.addEventListener("click", () => openPlaySession(item, playBtn));
+      const playBtn = el("a", "btn-play", hasSave ? "이어하기" : "솔로");
+      playBtn.href = `./play.html?scenario=${encodeURIComponent(item.id)}&mode=solo`;
+      playBtn.setAttribute("aria-label", `${item.title} 솔로 세션으로 이동`);
       actions.appendChild(playBtn);
 
-      const roomBtn = el("button", "btn btn-sm", "파티 방");
-      roomBtn.type = "button";
-      roomBtn.setAttribute("aria-label", `${item.title} 실시간 파티 방 열기`);
-      roomBtn.addEventListener("click", () => {
-        if (window.openTaleMoaRoomModal) window.openTaleMoaRoomModal(item);
-      });
+      const roomBtn = el("a", "btn btn-sm", "파티 방");
+      roomBtn.href = `./play.html?scenario=${encodeURIComponent(item.id)}&mode=room`;
+      roomBtn.setAttribute("aria-label", `${item.title} 실시간 파티 방으로 이동`);
       actions.appendChild(roomBtn);
 
       footer.appendChild(actions);
@@ -1292,10 +1288,10 @@ const APP_ID = "talemoa-scenarios";
         modes: [result.cleaned.mode],
         duration: "사용자 입력",
         difficulty: "미정",
-        source: "4주차 사용자 직접 입력 가상 시나리오",
+        source: "테모아 크리에이터 등록 시나리오",
         checkedAt: "",
         summary: result.cleaned.summary || "설명 없음",
-        background: "사용자가 직접 추가한 테모아 가상 시나리오입니다.",
+        background: "테모아 크리에이터가 직접 등록한 오리지널 시나리오입니다.",
         features: [
           "입력 검증(필수값·인원 범위·허용 분류·전체 원본 중복 검사)을 통과해 추가된 항목",
           "명시적 브라우저 저장 또는 JSON 백업으로 보존 가능"
@@ -2117,25 +2113,22 @@ ${s.bp.truth}
 
     detailPlayBtn.addEventListener("click", () => {
       if (!currentDetailItem) return;
-      const itemToPlay = currentDetailItem;
-      detailDialog.close();
-      openPlaySession(itemToPlay, lastDetailTrigger);
+      location.href = `./play.html?scenario=${encodeURIComponent(currentDetailItem.id)}&mode=solo`;
     });
 
     const detailRoomBtn = document.getElementById("detailRoomBtn");
     if (detailRoomBtn) {
       detailRoomBtn.addEventListener("click", () => {
         if (!currentDetailItem) return;
-        const itemToRoom = currentDetailItem;
-        detailDialog.close();
-        if (window.openTaleMoaRoomModal) window.openTaleMoaRoomModal(itemToRoom);
+        location.href = `./play.html?scenario=${encodeURIComponent(currentDetailItem.id)}&mode=room`;
       });
     }
 
     const openRoomJoinBtn = document.getElementById("openRoomJoinBtn");
     if (openRoomJoinBtn) {
       openRoomJoinBtn.addEventListener("click", () => {
-        if (window.openTaleMoaRoomModal) window.openTaleMoaRoomModal(scenarios[scenarios.length - 1] || scenarios[0]);
+        const target = scenarios.find((s) => s.id === "sc-13") || scenarios[0];
+        location.href = `./play.html?scenario=${encodeURIComponent(target.id)}&mode=room`;
       });
     }
 
@@ -2144,10 +2137,10 @@ ${s.bp.truth}
     const heroQuickPlayBtn = document.getElementById("heroQuickPlayBtn");
     const spotlightRoomBtn = document.getElementById("spotlightRoomBtn");
     const spotlightSoloBtn = document.getElementById("spotlightSoloBtn");
-    if (heroOpenRoomBtn) heroOpenRoomBtn.addEventListener("click", () => window.openTaleMoaRoomModal && window.openTaleMoaRoomModal(featuredScenario()));
-    if (spotlightRoomBtn) spotlightRoomBtn.addEventListener("click", () => window.openTaleMoaRoomModal && window.openTaleMoaRoomModal(featuredScenario()));
-    if (heroQuickPlayBtn) heroQuickPlayBtn.addEventListener("click", () => openPlaySession(featuredScenario(), heroQuickPlayBtn));
-    if (spotlightSoloBtn) spotlightSoloBtn.addEventListener("click", () => openPlaySession(featuredScenario(), spotlightSoloBtn));
+    if (heroOpenRoomBtn) heroOpenRoomBtn.addEventListener("click", () => { location.href = `./play.html?scenario=${encodeURIComponent(featuredScenario().id)}&mode=room`; });
+    if (spotlightRoomBtn) spotlightRoomBtn.addEventListener("click", () => { location.href = `./play.html?scenario=${encodeURIComponent(featuredScenario().id)}&mode=room`; });
+    if (heroQuickPlayBtn) heroQuickPlayBtn.addEventListener("click", () => { location.href = `./play.html?scenario=${encodeURIComponent(featuredScenario().id)}&mode=solo`; });
+    if (spotlightSoloBtn) spotlightSoloBtn.addEventListener("click", () => { location.href = `./play.html?scenario=${encodeURIComponent(featuredScenario().id)}&mode=solo`; });
 
     playActionForm.addEventListener("submit", (e) => {
       e.preventDefault();

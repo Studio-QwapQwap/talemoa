@@ -1,0 +1,964 @@
+// 테모아 (TaleMoa) v5.0 — 전용 5영역 세션 엔진 (play.js)
+// 솔로 플레이 & 실시간 멀티플레이 방(BroadcastChannel / Supabase Realtime)
+// 전원 동기화 3D 주사위 연출 · GM 장면 전환 · NPC 대사 조작 · 1:1 밀담 · 자동 빈 방 정리
+
+(function () {
+  const LOCAL_ROOMS_KEY = "talemoa:local-rooms:v1";
+  const STORAGE_KEY = "talemoa-w5:scenarios:v1";
+  const CLIENT_ID_KEY = "talemoa:client-id:v1";
+  const PHASES = ["대기", "캐릭터·숙지", "조사·탐색", "1:1 밀담", "전체 토론", "비밀 투표", "결말 공개"];
+
+  let clientId = sessionStorage.getItem(CLIENT_ID_KEY);
+  if (!clientId) {
+    clientId = "u-" + Math.random().toString(36).slice(2, 10);
+    sessionStorage.setItem(CLIENT_ID_KEY, clientId);
+  }
+
+  const params = new URLSearchParams(location.search);
+  const scenarioIdParam = params.get("scenario") || "sc-13";
+  const modeParam = params.get("mode") || "solo";
+  const roomParam = (params.get("room") || "").trim().toUpperCase();
+
+  // Load scenario metadata from localStorage or built-in catalog
+  const DEFAULT_TITLES = {
+    "sc-01": { title: "별빛 등대의 마지막 기록", type: "TRPG", genre: "판타지" },
+    "sc-02": { title: "붉은 서재의 초대장", type: "머더 미스터리", genre: "추리·미스터리" },
+    "sc-03": { title: "안개 낀 기차역의 1인 수사관", type: "TRPG", genre: "호러·오컬트" },
+    "sc-04": { title: "궤도 정거장 오리온-7의 침묵", type: "머더 미스터리", genre: "SF" },
+    "sc-05": { title: "잊혀진 도서관의 작은 마법사", type: "TRPG", genre: "판타지" },
+    "sc-06": { title: "자정의 시계탑과 네 개의 열쇠", type: "머더 미스터리", genre: "호러·오컬트" },
+    "sc-07": { title: "네온 골목의 잃어버린 기억칩", type: "TRPG", genre: "SF" },
+    "sc-08": { title: "비 오는 여관의 거짓말쟁이들", type: "머더 미스터리", genre: "추리·미스터리" },
+    "sc-09": { title: "황혼의 길드와 사라진 왕관", type: "머더 미스터리", genre: "판타지" },
+    "sc-10": { title: "새벽 3시의 탐정 사무소", type: "TRPG", genre: "추리·미스터리" },
+    "sc-11": { title: "대연회장의 가면 무도회", type: "머더 미스터리", genre: "추리·미스터리" },
+    "sc-12": { title: "심해 기지 아비스-9의 탈출", type: "TRPG", genre: "SF" },
+    "sc-13": { title: "수몰지 4번지", type: "TRPG", genre: "호러·오컬트" }
+  };
+
+  function resolveScenario(id) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && Array.isArray(saved.scenarios)) {
+        const hit = saved.scenarios.find((s) => s.id === id);
+        if (hit) return hit;
+      }
+    } catch {}
+    const base = DEFAULT_TITLES[id] || DEFAULT_TITLES["sc-13"];
+    return { id, ...base, summary: "" };
+  }
+
+  let currentScenario = resolveScenario(scenarioIdParam);
+  let blueprint = (window.TALEMOA_STORIES && window.TALEMOA_STORIES[currentScenario.id]) || buildFallbackStory(currentScenario);
+
+  function buildFallbackStory(sc) {
+    if (sc.type === "머더 미스터리") {
+      return {
+        mode: "MM",
+        role: `참가자 (목표: '${sc.title}' 사건의 진범을 밝혀내기)`,
+        intro: sc.summary || `'${sc.title}' 사건 현장에 모인 참가자들. 서로의 알리바이와 단서를 대조해 진실을 밝히세요.`,
+        clues: ["현장의 핵심 물증", "숨겨진 메모", "출입 기록부", "결정적 유류품"],
+        suspects: [
+          { name: "용의자 A", alibi: "사건 당시 로비에 있었습니다.", confront: "목격담과 일치합니다.", isCulprit: false },
+          { name: "용의자 B", alibi: "혼자 있었다고 주장합니다.", confront: "결정적 모순에 크게 동요합니다!", isCulprit: true },
+          { name: "용의자 C", alibi: "시설 점검 중이었습니다.", confront: "열쇠를 B에게 맡겼다고 실토합니다.", isCulprit: false }
+        ],
+        truth: `진범은 [용의자 B]였습니다.`
+      };
+    }
+    return {
+      mode: "TRPG",
+      vitalName: "체력 (HP)",
+      intro: sc.summary || `'${sc.title}'의 이야기가 지금 시작됩니다.`,
+      scenes: [
+        { name: "1장 · 도입", desc: sc.summary || "낯선 현장에 발을 들였습니다. 무엇을 하시겠습니까?", clue: "초동 단서", item: "현장 수첩", choices: ["주변을 천천히 살펴본다", "가까운 인물에게 말을 건다", "안쪽으로 걸음을 옮긴다"] },
+        { name: "2장 · 전개", desc: "상황이 점점 깊어지고 수상한 흔적이 드러납니다.", clue: "핵심 기록", item: "열쇠", choices: ["흔적을 면밀히 조사한다", "인물의 속내를 떠본다", "중심부로 향한다"] },
+        { name: "3장 · 전환", desc: "긴장감이 최고조에 달했습니다. 지금의 선택이 결말을 가릅니다.", clue: "결정적 증거", item: "비상 도구", choices: ["결정적 단서를 확인한다", "세력이나 인물을 설득한다", "정면으로 돌파한다"] },
+        { name: "4장 · 결말", desc: "모든 실마리가 모였습니다. 당신의 선택으로 매듭지으세요!", clue: "최종 열쇠", item: "진실의 증표", choices: ["확보한 단서로 사건을 해결한다", "대담한 거래로 판을 뒤집는다", "마지막 흔적을 확인한다"] }
+      ],
+      endingTrue: `'${sc.title}'의 진실을 밝혀내고 무사히 여정을 마쳤습니다. [진엔딩]`,
+      endingNormal: `우여곡절 끝에 위기를 넘기고 살아남았습니다. [노멀 엔딩]`,
+      endingBad: `한계에 다다라 밤은 미궁 속에 남았습니다. [배드 엔딩]`
+    };
+  }
+
+  // Genre-specific hidden GM tables
+  function getGenreTables(genre) {
+    if (genre === "판타지") {
+      return {
+        jobKind: "종족 · 직업",
+        jobs: ["인간 모험가", "엘프 마도사", "드워프 대장장이", "뱀파이어 대학생", "하플링 도적", "반인 음유시인"],
+        traits: ["매혹적 말빨", "즉흥 제작·분해", "어둠 은신술", "야매 치유", "눈치 100단 도주", "엉뚱한 기지"],
+        stats: [
+          { key: "investigate", label: "지능(INT)" },
+          { key: "talk", label: "매력(CHA)" },
+          { key: "act", label: "힘(STR)" },
+          { key: "will", label: "민첩(DEX)" }
+        ]
+      };
+    }
+    if (genre === "SF") {
+      return {
+        jobKind: "보직 · 배경",
+        jobs: ["수석 엔지니어", "넷러너 해커", "우주 항법사", "전술 보안요원", "외교 통신관", "밀수 화물선장"],
+        traits: ["우회 해킹", "즉석 회로 개조", "포커페이스 협상", "무중력 곡예", "EMP 장치", "미친 생존 본능"],
+        stats: [
+          { key: "investigate", label: "공학(TEC)" },
+          { key: "talk", label: "화술(CHA)" },
+          { key: "act", label: "돌파(STR)" },
+          { key: "will", label: "침착(WIL)" }
+        ]
+      };
+    }
+    return {
+      jobKind: "직업 · 배경",
+      jobs: ["프리랜서 기자", "중고차 브로커", "배관·이삿짐 정비사", "전직 구조대원", "민속학 대학원생", "밤샘 편의점 점주"],
+      traits: ["매혹적 말빨", "야매 현장 수리", "사진·녹음 집착", "눈치 100단 도주", "엉뚱한 기지", "뻔뻔한 사칭 연기"],
+      stats: [
+        { key: "investigate", label: "관찰(PER)" },
+        { key: "talk", label: "화술(CHA)" },
+        { key: "act", label: "손재주(DEX)" },
+        { key: "will", label: "배짱(WIL)" }
+      ]
+    };
+  }
+
+  // DOM refs
+  const sessionCodePill = document.getElementById("sessionCodePill");
+  const sessionTitle = document.getElementById("sessionTitle");
+  const sessionModePill = document.getElementById("sessionModePill");
+  const sessionDoomPips = document.getElementById("sessionDoomPips");
+  const sessionTimerPill = document.getElementById("sessionTimerPill");
+  const rainBgmBtn = document.getElementById("rainBgmBtn");
+  const sfxToggleBtn = document.getElementById("sfxToggleBtn");
+  const copyRoomLinkBtn = document.getElementById("copyRoomLinkBtn");
+  const toggleGmDrawerBtn = document.getElementById("toggleGmDrawerBtn");
+
+  const entryGate = document.getElementById("entryGate");
+  const entryTitle = document.getElementById("entryTitle");
+  const entrySummary = document.getElementById("entrySummary");
+  const entryTabs = Array.from(document.querySelectorAll("[data-entry-mode]"));
+  const entryRoomFields = document.getElementById("entryRoomFields");
+  const entrySoloFields = document.getElementById("entrySoloFields");
+  const entryNickInput = document.getElementById("entryNickInput");
+  const entryRoleSelect = document.getElementById("entryRoleSelect");
+  const entryCreateRoomBtn = document.getElementById("entryCreateRoomBtn");
+  const entryJoinCodeInput = document.getElementById("entryJoinCodeInput");
+  const entryJoinRoomBtn = document.getElementById("entryJoinRoomBtn");
+  const entryRoomMsg = document.getElementById("entryRoomMsg");
+  const entryOpenRooms = document.getElementById("entryOpenRooms");
+
+  const entryCharName = document.getElementById("entryCharName");
+  const entryJobKind = document.getElementById("entryJobKind");
+  const entryGenderVal = document.getElementById("entryGenderVal");
+  const entryJobVal = document.getElementById("entryJobVal");
+  const entryTraitVal = document.getElementById("entryTraitVal");
+  const entryStatsGrid = document.getElementById("entryStatsGrid");
+  const entryRollAllBtn = document.getElementById("entryRollAllBtn");
+  const entryRollGenderBtn = document.getElementById("entryRollGenderBtn");
+  const entryRollJobBtn = document.getElementById("entryRollJobBtn");
+  const entryRollTraitBtn = document.getElementById("entryRollTraitBtn");
+  const entryRollStatsBtn = document.getElementById("entryRollStatsBtn");
+  const entryStartSoloBtn = document.getElementById("entryStartSoloBtn");
+
+  // 5-zone tabletop DOM
+  const stageMain = document.getElementById("stageMain");
+  const partyList = document.getElementById("partyList");
+  const stageClueList = document.getElementById("stageClueList");
+  const centerStage = document.getElementById("centerStage");
+  const stageSceneBadge = document.getElementById("stageSceneBadge");
+  const stageLocationText = document.getElementById("stageLocationText");
+  const stageSceneTitle = document.getElementById("stageSceneTitle");
+  const stageActors = document.getElementById("stageActors");
+  const stageNarration = document.getElementById("stageNarration");
+  const stageActionArea = document.getElementById("stageActionArea");
+
+  const sharedDiceOverlay = document.getElementById("sharedDiceOverlay");
+  const sharedDiceCard = document.getElementById("sharedDiceCard");
+  const sharedDiceWho = document.getElementById("sharedDiceWho");
+  const sharedDiceCube = document.getElementById("sharedDiceCube");
+  const sharedDiceResult = document.getElementById("sharedDiceResult");
+
+  const logTabs = Array.from(document.querySelectorAll("[data-log-tab]"));
+  const publicLogFeed = document.getElementById("publicLogFeed");
+  const whisperLogFeed = document.getElementById("whisperLogFeed");
+  const whisperTargetBar = document.getElementById("whisperTargetBar");
+  const whisperTargetSel = document.getElementById("whisperTargetSel");
+  const sessionChatForm = document.getElementById("sessionChatForm");
+  const sessionChatInput = document.getElementById("sessionChatInput");
+
+  const bottomCharName = document.getElementById("bottomCharName");
+  const bottomCharMeta = document.getElementById("bottomCharMeta");
+  const bottomStatsRow = document.getElementById("bottomStatsRow");
+  const bottomInventoryTags = document.getElementById("bottomInventoryTags");
+  const bottomPaletteBtns = document.getElementById("bottomPaletteBtns");
+
+  const gmDrawer = document.getElementById("gmDrawer");
+  const closeGmDrawerBtn = document.getElementById("closeGmDrawerBtn");
+  const gmSceneBtns = document.getElementById("gmSceneBtns");
+  const gmNpcNameInput = document.getElementById("gmNpcNameInput");
+  const gmNpcLineInput = document.getElementById("gmNpcLineInput");
+  const gmNpcSpeakBtn = document.getElementById("gmNpcSpeakBtn");
+  const gmStatSel = document.getElementById("gmStatSel");
+  const gmDieSel = document.getElementById("gmDieSel");
+  const gmDcInput = document.getElementById("gmDcInput");
+  const gmSendCheckBtn = document.getElementById("gmSendCheckBtn");
+  const gmClockMinus = document.getElementById("gmClockMinus");
+  const gmClockPlus = document.getElementById("gmClockPlus");
+  const gmNextPhase = document.getElementById("gmNextPhase");
+  const gmClueInput = document.getElementById("gmClueInput");
+  const gmClueBtn = document.getElementById("gmClueBtn");
+  const gmPrivateNote = document.getElementById("gmPrivateNote");
+  const playToast = document.getElementById("playToast");
+
+  let bcChannel = null;
+  let timerId = null;
+  let hbId = null;
+  let elapsedSec = 0;
+  let lastAnimatedDiceId = 0;
+  let activeLogTab = "public";
+  let draftChar = { gender: null, job: null, trait: null, stats: null };
+  let session = null; // { mode: 'solo'|'room', code, role, nickname, character, sceneIdx, hp, clues, items, actors, pendingCheck, doomClock, phaseIdx, finished }
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function rollDie(sides) {
+    return Math.floor(Math.random() * sides) + 1;
+  }
+
+  function fmtMod(m) {
+    return m >= 0 ? `+${m}` : `${m}`;
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    playToast.textContent = msg;
+    playToast.classList.add("is-show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => playToast.classList.remove("is-show"), 2200);
+  }
+
+  // ---- Shared 3D Dice Animation (plays for ALL participants!) ----
+  function playSharedDiceMotion(who, label, sides, finalVal, outcomeText, tone = "normal") {
+    return new Promise((resolve) => {
+      sharedDiceWho.textContent = `${who} · ${label}`;
+      sharedDiceResult.textContent = "주사위 굴리는 중...";
+      sharedDiceCard.className = "dice-stage-card";
+      sharedDiceCube.classList.add("is-rolling");
+      sharedDiceOverlay.classList.add("is-active");
+      if (window.TaleMoaSFX) {
+        if (tone === "crit") window.TaleMoaSFX.playChime();
+        else if (tone === "fail") window.TaleMoaSFX.playWarn();
+        else window.TaleMoaSFX.playClick();
+      }
+      let t = 0;
+      const iv = setInterval(() => {
+        sharedDiceCube.textContent = String(rollDie(sides));
+        t += 1;
+        if (t >= 8) {
+          clearInterval(iv);
+          sharedDiceCube.classList.remove("is-rolling");
+          sharedDiceCube.textContent = String(finalVal);
+          sharedDiceResult.textContent = outcomeText;
+          if (tone === "crit") sharedDiceCard.classList.add("is-crit");
+          if (tone === "fail") sharedDiceCard.classList.add("is-fail");
+          setTimeout(() => {
+            sharedDiceOverlay.classList.remove("is-active");
+            resolve();
+          }, 950);
+        }
+      }, 65);
+    });
+  }
+
+  // ---- Local multi-tab room storage + stale cleanup ----
+  function readLocalRooms() {
+    try { return JSON.parse(localStorage.getItem(LOCAL_ROOMS_KEY) || "{}"); } catch { return {}; }
+  }
+  function writeLocalRooms(r) {
+    try { localStorage.setItem(LOCAL_ROOMS_KEY, JSON.stringify(r)); } catch {}
+  }
+  function pruneStaleRooms() {
+    const rooms = readLocalRooms();
+    const now = Date.now();
+    let changed = false;
+    Object.keys(rooms).forEach((code) => {
+      const rm = rooms[code];
+      if (!rm || !Array.isArray(rm.players)) { delete rooms[code]; changed = true; return; }
+      const alive = rm.players.filter((p) => !p.lastSeen || now - p.lastSeen < 35000);
+      if (alive.length !== rm.players.length) { rm.players = alive; changed = true; }
+      if (rm.players.length === 0) { delete rooms[code]; changed = true; }
+    });
+    if (changed) writeLocalRooms(rooms);
+    return rooms;
+  }
+
+  function renderEntryOpenRooms() {
+    const rooms = pruneStaleRooms();
+    entryOpenRooms.textContent = "";
+    const list = Object.values(rooms);
+    if (list.length === 0) {
+      entryOpenRooms.appendChild(el("p", "muted-small", "현재 열려 있는 방이 없습니다. 새 실시간 방을 열어 보세요."));
+      return;
+    }
+    list.forEach((rm) => {
+      const card = el("div", "open-room-card");
+      const info = el("div");
+      info.appendChild(el("strong", "", `${rm.room.room_code} · ${rm.room.scenario_title}`));
+      info.appendChild(el("div", "muted-small", `호스트: ${rm.room.host_name} · 현재 ${rm.players.length}명`));
+      card.appendChild(info);
+      const btn = el("button", "btn btn-primary btn-sm", "바로 입장");
+      btn.type = "button";
+      btn.addEventListener("click", () => {
+        entryJoinCodeInput.value = rm.room.room_code;
+        entryJoinRoomBtn.click();
+      });
+      card.appendChild(btn);
+      entryOpenRooms.appendChild(card);
+    });
+  }
+
+  // ---- Entry Gate Init ----
+  function initEntryGate() {
+    sessionTitle.textContent = currentScenario.title;
+    entryTitle.textContent = currentScenario.title;
+    entrySummary.textContent = blueprint.intro || currentScenario.summary || "";
+    const tbl = getGenreTables(currentScenario.genre);
+    entryJobKind.textContent = tbl.jobKind;
+    entryStatsGrid.textContent = "";
+    tbl.stats.forEach((st) => {
+      const c = el("div", "rolled-stat-card");
+      c.appendChild(el("span", "rs-name", st.label));
+      c.appendChild(el("span", "rs-val", "?"));
+      c.appendChild(el("span", "rs-mod", "1d20 대기"));
+      entryStatsGrid.appendChild(c);
+    });
+
+    if (blueprint.mode === "MM") {
+      entrySoloFields.querySelector(".entry-dice-rows").hidden = true;
+      entryStatsGrid.hidden = true;
+      entryRollAllBtn.hidden = true;
+      entryStartSoloBtn.disabled = false;
+      entryStartSoloBtn.textContent = "머더 미스터리 솔로 세션 시작";
+    }
+
+    if (roomParam) {
+      switchEntryMode("room");
+      entryJoinCodeInput.value = roomParam;
+    } else if (modeParam === "room") {
+      switchEntryMode("room");
+    } else {
+      switchEntryMode("solo");
+    }
+    renderEntryOpenRooms();
+  }
+
+  function switchEntryMode(m) {
+    entryTabs.forEach((t) => t.classList.toggle("is-active", t.dataset.entryMode === m));
+    entrySoloFields.hidden = m !== "solo";
+    entryRoomFields.hidden = m !== "room";
+    if (m === "room") renderEntryOpenRooms();
+  }
+  entryTabs.forEach((t) => t.addEventListener("click", () => switchEntryMode(t.dataset.entryMode)));
+
+  function updateSoloStartBtn() {
+    if (blueprint.mode === "MM") return;
+    const ok = Boolean(draftChar.gender && draftChar.job && draftChar.trait && draftChar.stats);
+    entryStartSoloBtn.disabled = !ok;
+    entryStartSoloBtn.textContent = ok ? "이 캐릭터로 테이블 입장" : "4개 주사위를 모두 굴려주세요";
+  }
+
+  function rollSoloGender() {
+    const d = rollDie(6);
+    draftChar.gender = d <= 3 ? "남성" : "여성";
+    entryGenderVal.textContent = `[1d6=${d}] → ${draftChar.gender}`;
+    updateSoloStartBtn();
+  }
+  function rollSoloJob() {
+    const tbl = getGenreTables(currentScenario.genre);
+    const d = rollDie(6);
+    draftChar.job = tbl.jobs[d - 1];
+    entryJobVal.textContent = `[1d6=${d}] → ${draftChar.job}`;
+    updateSoloStartBtn();
+  }
+  function rollSoloTrait() {
+    const tbl = getGenreTables(currentScenario.genre);
+    const d = rollDie(6);
+    draftChar.trait = tbl.traits[d - 1];
+    entryTraitVal.textContent = `[1d6=${d}] → ${draftChar.trait}`;
+    updateSoloStartBtn();
+  }
+  function rollSoloStats() {
+    const tbl = getGenreTables(currentScenario.genre);
+    draftChar.stats = {};
+    entryStatsGrid.textContent = "";
+    tbl.stats.forEach((st) => {
+      const val = rollDie(20);
+      const mod = Math.floor((val - 10) / 2);
+      draftChar.stats[st.key] = { label: st.label, val, mod };
+      const c = el("div", "rolled-stat-card");
+      c.appendChild(el("span", "rs-name", st.label));
+      c.appendChild(el("span", "rs-val", String(val)));
+      c.appendChild(el("span", "rs-mod", `보정 ${fmtMod(mod)}`));
+      entryStatsGrid.appendChild(c);
+    });
+    updateSoloStartBtn();
+  }
+
+  entryRollGenderBtn.addEventListener("click", rollSoloGender);
+  entryRollJobBtn.addEventListener("click", rollSoloJob);
+  entryRollTraitBtn.addEventListener("click", rollSoloTrait);
+  entryRollStatsBtn.addEventListener("click", rollSoloStats);
+  entryRollAllBtn.addEventListener("click", () => { rollSoloGender(); rollSoloJob(); rollSoloTrait(); rollSoloStats(); });
+
+  // ---- Start Tabletop Workspace ----
+  function enterTabletop(sess) {
+    session = sess;
+    entryGate.hidden = true;
+    stageMain.hidden = false;
+    centerStage.dataset.genre = currentScenario.genre;
+
+    sessionCodePill.textContent = sess.mode === "room" ? sess.code : "SOLO";
+    sessionModePill.textContent = sess.mode === "room" ? (sess.role === "GM" ? "실시간 방 · GM" : "실시간 방 · 플레이어") : "솔로 테이블";
+    copyRoomLinkBtn.hidden = sess.mode !== "room";
+    toggleGmDrawerBtn.hidden = sess.role !== "GM";
+
+    // Build GM scene switcher buttons
+    gmSceneBtns.textContent = "";
+    const scenes = blueprint.scenes || [{ name: "1장 · 사건 현장", desc: blueprint.intro }];
+    scenes.forEach((sc, idx) => {
+      const b = el("button", "btn btn-sm", `${idx + 1}. ${sc.name}`);
+      b.type = "button";
+      b.style.justifyContent = "flex-start";
+      b.addEventListener("click", () => gmSwitchScene(idx));
+      gmSceneBtns.appendChild(b);
+    });
+    gmPrivateNote.textContent = blueprint.truth || `오프닝: ${blueprint.intro}`;
+
+    // Start elapsed timer
+    elapsedSec = 0;
+    clearInterval(timerId);
+    timerId = setInterval(() => {
+      elapsedSec += 1;
+      const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+      const ss = String(elapsedSec % 60).padStart(2, "0");
+      const pName = PHASES[(session.phaseIdx || 0) % PHASES.length];
+      sessionTimerPill.textContent = `${pName} · ${mm}:${ss}`;
+    }, 1000);
+
+    renderAllPanels();
+  }
+
+  function renderAllPanels() {
+    if (!session) return;
+    const isRoom = session.mode === "room";
+    let roomData = null;
+    let players = [];
+    let messages = [];
+
+    if (isRoom) {
+      const rooms = readLocalRooms();
+      const rm = rooms[session.code];
+      if (!rm) return;
+      roomData = rm.room;
+      players = rm.players || [];
+      messages = rm.messages || [];
+      session.sceneIdx = roomData.scene_idx || 0;
+      session.doomClock = roomData.doom_clock || 1;
+      session.phaseIdx = roomData.phase_idx || 0;
+      session.clues = roomData.revealed_clues || [];
+      session.pendingCheck = roomData.pending_roll || null;
+      session.actors = roomData.actors || [];
+
+      // Trigger shared 3D dice animation if a new dice event arrived from ANY participant!
+      if (roomData.last_dice && roomData.last_dice.id > lastAnimatedDiceId) {
+        lastAnimatedDiceId = roomData.last_dice.id;
+        const d = roomData.last_dice;
+        playSharedDiceMotion(d.who, d.label, d.sides, d.val, d.outcome, d.tone);
+      }
+    } else {
+      players = [
+        { client_id: "gm", nickname: "로컬 GM", role: "GM", hp: 10 },
+        { client_id: clientId, nickname: session.nickname, role: "PLAYER", hp: session.hp, character_json: session.character }
+      ];
+      messages = session.logs;
+    }
+
+    // 1. Doom pips
+    const pips = sessionDoomPips.querySelectorAll(".doom-pip");
+    pips.forEach((pip, idx) => {
+      pip.className = "doom-pip";
+      if (idx < (session.doomClock || 1)) pip.classList.add(session.doomClock >= 4 ? "is-danger" : "is-lit");
+    });
+
+    // 2. Left panel: Party & Clues
+    partyList.textContent = "";
+    const prevTarget = whisperTargetSel.value;
+    whisperTargetSel.textContent = "";
+    players.forEach((pl) => {
+      const card = el("div", "party-card");
+      const av = el("div", pl.role === "GM" ? "party-portrait is-gm" : "party-portrait", pl.role === "GM" ? "GM" : pl.nickname.slice(0, 1));
+      card.appendChild(av);
+      const info = el("div", "party-info");
+      info.appendChild(el("span", "party-name", `${pl.nickname}${pl.client_id === clientId ? " (나)" : ""}`));
+      const sub = pl.role === "GM"
+        ? "진행자 (GM)"
+        : (pl.character_json ? `${pl.character_json.gender} · ${pl.character_json.job}` : "플레이어");
+      info.appendChild(el("span", "party-sub", sub));
+      if (pl.role !== "GM") {
+        const bar = el("div", "vital-bar");
+        const fill = el("div", "vital-bar-fill");
+        const hpVal = typeof pl.hp === "number" ? pl.hp : session.hp;
+        fill.style.width = `${Math.max(0, Math.min(100, hpVal * 10))}%`;
+        bar.appendChild(fill);
+        info.appendChild(bar);
+      }
+      card.appendChild(info);
+      partyList.appendChild(card);
+
+      if (pl.client_id !== clientId) {
+        const opt = document.createElement("option");
+        opt.value = pl.nickname;
+        opt.textContent = pl.nickname;
+        whisperTargetSel.appendChild(opt);
+      }
+    });
+    if (prevTarget) whisperTargetSel.value = prevTarget;
+
+    stageClueList.textContent = "";
+    if (!session.clues || session.clues.length === 0) {
+      stageClueList.appendChild(el("p", "muted-small", "아직 공개된 단서가 없습니다."));
+    } else {
+      session.clues.forEach((c, idx) => stageClueList.appendChild(el("div", "clue-card-item", `#${idx + 1}  ${c}`)));
+    }
+
+    // 3. Center stage: Scene, Actors, Narration, Action Area
+    const scenes = blueprint.scenes || [{ name: currentScenario.title, desc: blueprint.intro, choices: [] }];
+    const sc = scenes[session.sceneIdx] || scenes[0];
+    stageSceneBadge.textContent = `SCENE 0${(session.sceneIdx || 0) + 1}`;
+    stageLocationText.textContent = `${currentScenario.genre} · ${currentScenario.type}`;
+    stageSceneTitle.textContent = sc.name;
+    stageNarration.textContent = sc.desc;
+
+    stageActors.textContent = "";
+    const defaultActors = blueprint.mode === "MM"
+      ? (blueprint.suspects || []).map((sp) => ({ name: sp.name, role: "용의자" }))
+      : [{ name: "현장 인물", role: "NPC" }];
+    const actorList = (session.actors && session.actors.length > 0) ? session.actors : defaultActors;
+    actorList.forEach((ac) => {
+      const card = el("div", "actor-card");
+      card.appendChild(el("div", "actor-sigil", ac.name.slice(0, 1)));
+      const meta = el("div");
+      meta.appendChild(el("span", "actor-name", ac.name));
+      meta.appendChild(el("span", "actor-role", ac.role || "등장인물"));
+      card.appendChild(meta);
+      stageActors.appendChild(card);
+    });
+
+    stageActionArea.textContent = "";
+    if (session.pendingCheck && session.role !== "GM") {
+      const pc = session.pendingCheck;
+      const box = el("div", "room-pending-roll");
+      box.appendChild(el("span", "", `[GM 판정 요청] ${pc.statLabel} (${pc.dieLabel} · 기준 ${pc.targetDc || 12} 이상)`));
+      const rb = el("button", "btn btn-primary btn-sm", `${pc.dieLabel} 주사위 굴리기`);
+      rb.type = "button";
+      rb.addEventListener("click", () => executePendingRoll());
+      box.appendChild(rb);
+      stageActionArea.appendChild(box);
+    } else if (session.mode === "solo" && !session.finished && Array.isArray(sc.choices)) {
+      const row = el("div", "play-choices");
+      sc.choices.forEach((choiceTxt) => {
+        const b = el("button", "play-choice-btn", choiceTxt);
+        b.type = "button";
+        b.addEventListener("click", () => handlePlayerAction(choiceTxt));
+        row.appendChild(b);
+      });
+      stageActionArea.appendChild(row);
+    }
+
+    // 4. Right panel: Logs & Whispers
+    publicLogFeed.textContent = "";
+    whisperLogFeed.textContent = "";
+    messages.forEach((m) => {
+      if (m.kind === "whisper") {
+        const toName = m.meta_json?.to || "";
+        if (m.sender_name !== session.nickname && toName !== session.nickname && session.role !== "GM") return;
+        const box = el("div", "play-msg play-msg-gm");
+        box.appendChild(el("span", "play-msg-sender", `밀담 · ${m.sender_name} → ${toName}`));
+        box.appendChild(document.createTextNode(m.content));
+        whisperLogFeed.appendChild(box);
+      } else {
+        const cls = m.sender_role === "DICE" ? "dice" : (m.sender_role === "GM" || m.sender_role === "NPC" ? "gm" : (m.sender_role === "SYSTEM" ? "ending" : "player"));
+        const box = el("div", `play-msg play-msg-${cls}`);
+        box.appendChild(el("span", "play-msg-sender", m.sender_role === "NPC" ? `NPC · ${m.sender_name}` : m.sender_name));
+        box.appendChild(document.createTextNode(m.content));
+        publicLogFeed.appendChild(box);
+      }
+    });
+    publicLogFeed.scrollTop = publicLogFeed.scrollHeight;
+    whisperLogFeed.scrollTop = whisperLogFeed.scrollHeight;
+
+    // 5. Bottom Dock: My Character Sheet & Inventory
+    bottomCharName.textContent = session.nickname;
+    if (session.role === "GM") {
+      bottomCharMeta.textContent = "진행자 (GM) · 우측 상단 GM 컨트롤로 장면 전환과 NPC 조작";
+      bottomStatsRow.textContent = "";
+      bottomInventoryTags.textContent = "";
+      bottomInventoryTags.appendChild(el("span", "module-tag", "GM 권한 활성"));
+    } else if (session.character) {
+      bottomCharMeta.textContent = `${session.character.gender} · ${session.character.job} · ${blueprint.vitalName || "HP"} ${session.hp}/10`;
+      bottomStatsRow.textContent = "";
+      Object.values(session.character.stats || {}).forEach((st) => {
+        bottomStatsRow.appendChild(el("span", "stat-chip", `${st.label} ${st.val}(${fmtMod(st.mod)})`));
+      });
+      bottomInventoryTags.textContent = "";
+      if (session.character.trait) bottomInventoryTags.appendChild(el("span", "module-tag", `특기: ${session.character.trait}`));
+      (session.items || []).forEach((it) => bottomInventoryTags.appendChild(el("span", "module-tag", it)));
+    } else {
+      bottomCharMeta.textContent = "머더 미스터리 참가자";
+      bottomStatsRow.textContent = "";
+      bottomInventoryTags.textContent = "";
+      if (blueprint.role) bottomInventoryTags.appendChild(el("span", "module-tag", blueprint.role.slice(0, 36)));
+    }
+  }
+
+  // ---- Room helpers ----
+  function syncLocalRoom(mutator) {
+    if (!session || session.mode !== "room") return;
+    const rooms = readLocalRooms();
+    const rm = rooms[session.code];
+    if (!rm) return;
+    mutator(rm);
+    writeLocalRooms(rooms);
+    if (bcChannel) bcChannel.postMessage({ type: "sync", code: session.code });
+    renderAllPanels();
+  }
+
+  function addMessage(senderName, senderRole, content, kind = "chat", meta = null) {
+    const msg = { id: Date.now(), sender_name: senderName, sender_role: senderRole, kind, content, meta_json: meta };
+    if (session.mode === "room") {
+      syncLocalRoom((rm) => rm.messages.push(msg));
+    } else {
+      session.logs.push(msg);
+      renderAllPanels();
+    }
+  }
+
+  // ---- Solo Start ----
+  entryStartSoloBtn.addEventListener("click", () => {
+    const nick = entryCharName.value.trim() || "모험가";
+    const charObj = blueprint.mode === "TRPG" ? { ...draftChar } : null;
+    enterTabletop({
+      mode: "solo",
+      code: "SOLO",
+      role: "PLAYER",
+      nickname: nick,
+      character: charObj,
+      sceneIdx: 0,
+      hp: 10,
+      clues: [],
+      items: [],
+      actors: [],
+      pendingCheck: null,
+      doomClock: 1,
+      phaseIdx: 1,
+      finished: false,
+      logs: [{ id: Date.now(), sender_name: "로컬 GM", sender_role: "GM", kind: "chat", content: `${blueprint.intro}\n\n▶ 지금 당신은 무엇을 하시겠습니까?` }]
+    });
+  });
+
+  // ---- Room Create & Join ----
+  function connectBc(code) {
+    if (bcChannel) bcChannel.close();
+    if (typeof BroadcastChannel !== "undefined") {
+      bcChannel = new BroadcastChannel("talemoa-vtt-rooms");
+      bcChannel.onmessage = (ev) => { if (ev.data && ev.data.code === code) renderAllPanels(); };
+    }
+    clearInterval(hbId);
+    hbId = setInterval(() => {
+      if (!session || session.mode !== "room") return;
+      const rooms = readLocalRooms();
+      const me = rooms[session.code]?.players.find((p) => p.client_id === clientId);
+      if (me) { me.lastSeen = Date.now(); writeLocalRooms(rooms); }
+    }, 10000);
+  }
+
+  entryCreateRoomBtn.addEventListener("click", () => {
+    const nick = entryNickInput.value.trim() || "호스트";
+    const role = entryRoleSelect.value;
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "TM-";
+    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    const rooms = readLocalRooms();
+    rooms[code] = {
+      room: {
+        room_code: code,
+        scenario_id: currentScenario.id,
+        scenario_title: currentScenario.title,
+        scenario_type: currentScenario.type,
+        host_name: nick,
+        doom_clock: 1,
+        phase_idx: 0,
+        scene_idx: 0,
+        revealed_clues: [],
+        pending_roll: null,
+        actors: [],
+        last_dice: null
+      },
+      players: [{ client_id: clientId, nickname: nick, role, hp: 10, character_json: null, lastSeen: Date.now() }],
+      messages: [{ id: Date.now(), sender_name: "시스템", sender_role: "SYSTEM", kind: "chat", content: `${nick}님이 [${currentScenario.title}] 실시간 테이블(${code})을 열었습니다.` }]
+    };
+    writeLocalRooms(rooms);
+    connectBc(code);
+    enterTabletop({ mode: "room", code, role, nickname: nick, character: null, sceneIdx: 0, hp: 10, clues: [], items: [], actors: [], pendingCheck: null, doomClock: 1, phaseIdx: 0, finished: false, logs: [] });
+    if (role === "GM") gmDrawer.hidden = false;
+  });
+
+  entryJoinRoomBtn.addEventListener("click", () => {
+    const nick = entryNickInput.value.trim() || "플레이어";
+    const role = entryRoleSelect.value;
+    const code = entryJoinCodeInput.value.trim().toUpperCase();
+    const rooms = pruneStaleRooms();
+    const rm = rooms[code];
+    if (!rm) {
+      entryRoomMsg.textContent = `방 코드 '${code}'를 찾을 수 없습니다.`;
+      entryRoomMsg.style.color = "#f87171";
+      return;
+    }
+    currentScenario = resolveScenario(rm.room.scenario_id);
+    blueprint = (window.TALEMOA_STORIES && window.TALEMOA_STORIES[currentScenario.id]) || buildFallbackStory(currentScenario);
+    sessionTitle.textContent = currentScenario.title;
+
+    // Auto-roll hidden table character if joining as PLAYER
+    const tbl = getGenreTables(currentScenario.genre);
+    const charObj = role === "PLAYER" ? {
+      gender: rollDie(6) <= 3 ? "남성" : "여성",
+      job: tbl.jobs[rollDie(6) - 1],
+      trait: tbl.traits[rollDie(6) - 1],
+      stats: Object.fromEntries(tbl.stats.map((st) => {
+        const v = rollDie(20);
+        return [st.key, { label: st.label, val: v, mod: Math.floor((v - 10) / 2) }];
+      }))
+    } : null;
+
+    const existing = rm.players.find((p) => p.client_id === clientId);
+    if (existing) { existing.nickname = nick; existing.role = role; existing.character_json = charObj; existing.lastSeen = Date.now(); }
+    else rm.players.push({ client_id: clientId, nickname: nick, role, hp: 10, character_json: charObj, lastSeen: Date.now() });
+    rm.messages.push({ id: Date.now(), sender_name: "시스템", sender_role: "SYSTEM", kind: "chat", content: `${nick}님이 ${role === "GM" ? "GM" : "플레이어"}로 테이블에 합류했습니다.` });
+    writeLocalRooms(rooms);
+    connectBc(code);
+    if (bcChannel) bcChannel.postMessage({ type: "sync", code });
+    enterTabletop({ mode: "room", code, role, nickname: nick, character: charObj, sceneIdx: rm.room.scene_idx || 0, hp: 10, clues: [], items: [], actors: [], pendingCheck: null, doomClock: 1, phaseIdx: 0, finished: false, logs: [] });
+  });
+
+  // ---- Action & Dice Execution ----
+  function handlePlayerAction(text) {
+    if (!session || !text.trim()) return;
+    addMessage(session.nickname, session.role, text.trim());
+
+    if (session.mode === "solo" && blueprint.mode === "TRPG" && !session.finished) {
+      const wantsTalk = /묻|대화|말|설득|거래|끼어들|붙여/.test(text);
+      const wantsMove = /올라|이동|진입|들어간|옮긴|건넌|골목|광장/.test(text);
+      const wantsResolve = /해결|건넌|뒤집|탈출|마무리/.test(text);
+      const key = wantsTalk ? "talk" : (wantsMove || wantsResolve ? "act" : "investigate");
+      const st = session.character?.stats?.[key] || { label: "관찰(PER)", mod: 0 };
+      session.pendingCheck = { statLabel: st.label, dieSides: 20, dieLabel: "1d20", targetDc: 11, bonus: st.mod, wantsMove, wantsResolve };
+      addMessage("로컬 GM", "GM", `[판정 요청] "${text.trim()}" — ${st.label} 1d20 (기준 11 이상 · 보정 ${fmtMod(st.mod)}) 주사위를 굴려 주세요!`);
+    }
+  }
+
+  async function executePendingRoll() {
+    if (!session || !session.pendingCheck) return;
+    const pc = session.pendingCheck;
+    const val = rollDie(pc.dieSides);
+    const bonus = pc.bonus || 0;
+    const total = val + bonus;
+    const dc = pc.targetDc || 12;
+    const ok = total >= dc;
+    const tone = (val === 20 || total >= dc + 5) ? "crit" : (!ok ? "fail" : "normal");
+    const outcome = `합계 ${total} (기준 ${dc}+) → ${ok ? "성공!" : "실패!"}`;
+
+    if (session.mode === "room") {
+      const diceId = Date.now();
+      lastAnimatedDiceId = diceId;
+      syncLocalRoom((rm) => {
+        rm.room.pending_roll = null;
+        rm.room.last_dice = { id: diceId, who: session.nickname, label: `${pc.dieLabel} ${pc.statLabel}`, sides: pc.dieSides, val, outcome, tone };
+      });
+      await playSharedDiceMotion(session.nickname, `${pc.dieLabel} ${pc.statLabel}`, pc.dieSides, val, outcome, tone);
+      addMessage(session.nickname, "DICE", `${pc.statLabel} (${pc.dieLabel}, 기준 ${dc}+): [${val}] ${fmtMod(bonus)} = ${total} → ${ok ? "성공" : "실패"}!`);
+      return;
+    }
+
+    session.pendingCheck = null;
+    await playSharedDiceMotion(session.nickname, `${pc.dieLabel} ${pc.statLabel}`, pc.dieSides, val, outcome, tone);
+    addMessage(session.nickname, "DICE", `${pc.statLabel} (${pc.dieLabel}, 기준 ${dc}+): [${val}] ${fmtMod(bonus)} = ${total} → ${ok ? "성공" : "실패"}!`);
+
+    const sc = blueprint.scenes[session.sceneIdx];
+    const isFinal = session.sceneIdx === blueprint.scenes.length - 1;
+    if (isFinal && pc.wantsResolve) {
+      session.finished = true;
+      addMessage("로컬 GM", "SYSTEM", ok ? blueprint.endingTrue : blueprint.endingNormal);
+    } else if (pc.wantsMove && !isFinal) {
+      session.sceneIdx += 1;
+      addMessage("로컬 GM", "GM", `[장면 전환] ${blueprint.scenes[session.sceneIdx].name}\n${blueprint.scenes[session.sceneIdx].desc}`);
+    } else if (ok) {
+      if (sc.clue && !session.clues.includes(sc.clue)) {
+        session.clues.push(sc.clue);
+        if (window.TaleMoaSFX) window.TaleMoaSFX.playChime();
+        addMessage("로컬 GM", "GM", `단서 확보: [${sc.clue}]`);
+      }
+      if (sc.item && !session.items.includes(sc.item)) session.items.push(sc.item);
+    } else {
+      const dmg = rollDie(4);
+      session.hp = Math.max(1, session.hp - dmg);
+      addMessage("로컬 GM", "GM", `예상치 못한 변수로 ${blueprint.vitalName || "HP"} -${dmg} (현재 ${session.hp}/10). 하지만 이야기는 계속됩니다.`);
+    }
+    renderAllPanels();
+  }
+
+  // ---- Chat Palette (Broadcasts 3D Dice Motion to ALL participants!) ----
+  bottomPaletteBtns.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".palette-btn");
+    if (!btn || !session) return;
+    const sides = Number(btn.dataset.die);
+    const stat = btn.dataset.stat;
+    const val = rollDie(sides);
+    const tone = (sides === 20 && val === 20) ? "crit" : ((sides === 20 && val === 1) ? "fail" : "normal");
+    const outcome = `결과: [${val}]`;
+    if (session.mode === "room") {
+      const diceId = Date.now();
+      lastAnimatedDiceId = diceId;
+      syncLocalRoom((rm) => {
+        rm.room.last_dice = { id: diceId, who: session.nickname, label: `1d${sides} ${stat}`, sides, val, outcome, tone };
+      });
+    }
+    await playSharedDiceMotion(session.nickname, `1d${sides} ${stat}`, sides, val, outcome, tone);
+    addMessage(session.nickname, "DICE", `[팔레트] ${stat} (1d${sides}) → [${val}]`);
+  });
+
+  // ---- GM Drawer Controls (Scene Switch · NPC Speech · Check Request · Clue · Clock) ----
+  function gmSwitchScene(idx) {
+    if (!session) return;
+    const sc = (blueprint.scenes || [])[idx];
+    if (!sc) return;
+    if (session.mode === "room") {
+      syncLocalRoom((rm) => { rm.room.scene_idx = idx; });
+    } else {
+      session.sceneIdx = idx;
+      renderAllPanels();
+    }
+    addMessage(session.nickname, "GM", `[장면 전환] ${sc.name}\n${sc.desc}`);
+    showToast(`장면 ${idx + 1}로 전환했습니다.`);
+  }
+
+  gmNpcSpeakBtn.addEventListener("click", () => {
+    const npc = gmNpcNameInput.value.trim();
+    const line = gmNpcLineInput.value.trim();
+    if (!npc || !line || !session) return;
+    gmNpcLineInput.value = "";
+    if (session.mode === "room") {
+      syncLocalRoom((rm) => {
+        if (!rm.room.actors.some((a) => a.name === npc)) rm.room.actors.push({ name: npc, role: "등장 NPC" });
+      });
+    }
+    addMessage(npc, "NPC", line);
+  });
+
+  gmSendCheckBtn.addEventListener("click", () => {
+    if (!session || session.mode !== "room") return;
+    const statLabel = gmStatSel.value;
+    const dieSides = Number(gmDieSel.value);
+    const targetDc = Number(gmDcInput.value) || 12;
+    const pr = { id: Date.now(), statLabel, dieSides, dieLabel: `1d${dieSides}`, targetDc };
+    syncLocalRoom((rm) => { rm.room.pending_roll = pr; });
+    addMessage(session.nickname, "GM", `[판정 요청] ${statLabel} (1d${dieSides}, 기준 ${targetDc} 이상) 주사위를 굴려 주세요!`);
+  });
+
+  gmClockMinus.addEventListener("click", () => syncLocalRoom((rm) => { rm.room.doom_clock = Math.max(1, (rm.room.doom_clock || 1) - 1); }));
+  gmClockPlus.addEventListener("click", () => {
+    syncLocalRoom((rm) => { rm.room.doom_clock = Math.min(4, (rm.room.doom_clock || 1) + 1); });
+    if (window.TaleMoaSFX) window.TaleMoaSFX.playWarn();
+  });
+  gmNextPhase.addEventListener("click", () => {
+    elapsedSec = 0;
+    syncLocalRoom((rm) => { rm.room.phase_idx = ((rm.room.phase_idx || 0) + 1) % PHASES.length; });
+  });
+  gmClueBtn.addEventListener("click", () => {
+    const txt = gmClueInput.value.trim();
+    if (!txt) return;
+    gmClueInput.value = "";
+    syncLocalRoom((rm) => { rm.room.revealed_clues.push(txt); });
+    if (window.TaleMoaSFX) window.TaleMoaSFX.playChime();
+    addMessage(session.nickname, "GM", `[단서 공개] ${txt}`);
+  });
+
+  // ---- Chat & Whisper Tabs ----
+  logTabs.forEach((b) => b.addEventListener("click", () => {
+    activeLogTab = b.dataset.logTab;
+    logTabs.forEach((t) => t.classList.toggle("is-active", t.dataset.logTab === activeLogTab));
+    publicLogFeed.hidden = activeLogTab !== "public";
+    whisperLogFeed.hidden = activeLogTab !== "whisper";
+    whisperTargetBar.hidden = activeLogTab !== "whisper";
+  }));
+
+  sessionChatForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const txt = sessionChatInput.value.trim();
+    if (!txt || !session) return;
+    sessionChatInput.value = "";
+    if (activeLogTab === "whisper") {
+      const to = whisperTargetSel.value;
+      if (!to) { showToast("밀담할 상대가 없습니다."); return; }
+      addMessage(session.nickname, session.role, txt, "whisper", { to });
+    } else {
+      handlePlayerAction(txt);
+    }
+  });
+
+  // ---- Topbar controls & cleanup on leave ----
+  toggleGmDrawerBtn.addEventListener("click", () => { gmDrawer.hidden = !gmDrawer.hidden; });
+  closeGmDrawerBtn.addEventListener("click", () => { gmDrawer.hidden = true; });
+  rainBgmBtn.addEventListener("click", () => {
+    if (!window.TaleMoaSFX) return;
+    const on = window.TaleMoaSFX.toggleRain();
+    rainBgmBtn.textContent = on ? "빗소리 켜짐" : "빗소리";
+    rainBgmBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  sfxToggleBtn.addEventListener("click", () => {
+    if (!window.TaleMoaSFX) return;
+    const next = !window.TaleMoaSFX.isEnabled();
+    window.TaleMoaSFX.setEnabled(next);
+    sfxToggleBtn.textContent = next ? "효과음 켜짐" : "효과음 꺼짐";
+  });
+  copyRoomLinkBtn.addEventListener("click", async () => {
+    if (!session || session.mode !== "room") return;
+    const url = `${location.origin}${location.pathname}?scenario=${currentScenario.id}&mode=room&room=${session.code}`;
+    try { await navigator.clipboard.writeText(url); showToast(`초대 링크 복사됨 (${session.code})`); } catch { showToast(session.code); }
+  });
+
+  function cleanupRoomOnExit() {
+    if (!session || session.mode !== "room") return;
+    const rooms = readLocalRooms();
+    const rm = rooms[session.code];
+    if (rm) {
+      rm.players = rm.players.filter((p) => p.client_id !== clientId);
+      if (rm.players.length === 0) delete rooms[session.code];
+      writeLocalRooms(rooms);
+      if (typeof BroadcastChannel !== "undefined") {
+        const tmp = new BroadcastChannel("talemoa-vtt-rooms");
+        tmp.postMessage({ type: "sync", code: session.code });
+        tmp.close();
+      }
+    }
+  }
+  window.addEventListener("pagehide", cleanupRoomOnExit);
+  window.addEventListener("beforeunload", cleanupRoomOnExit);
+
+  initEntryGate();
+})();
