@@ -293,6 +293,7 @@
     return new Promise((resolve) => {
       sharedDiceSvg.textContent = "";
       sharedDiceSvg.appendChild(buildPolyDieSvg(sides));
+      sharedDiceVisual.dataset.sides = String(sides);
       sharedDiceWho.textContent = `${who} · ${label}`;
       sharedDiceResult.textContent = "주사위 굴리는 중...";
       sharedDiceCard.className = "dice-stage-card";
