@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="./style.css?v=5.0" />
+  <link rel="stylesheet" href="./style.css?v=5.7" />
 </head>
 <body>
   <a href="#aboutMain" class="skip-link">본문 바로가기</a>
@@ -52,20 +52,28 @@
     <main id="aboutMain" tabindex="-1">
       <div class="about-grid">
         <section class="about-card" aria-labelledby="secScope">
-          <h2 id="secScope">1. 주요 기능</h2>
+          <h2 id="secScope">1. 주요 기능 (v5.7)</h2>
           <ul>
             <li><strong>시나리오 서고:</strong> 제목·줄거리 검색, 유형(TRPG·머더 미스터리)·장르·인원(1~10인)·진행 방식 필터, 정렬 및 크리에이터 시나리오 등록.</li>
-            <li><strong>전용 5영역 세션 테이블:</strong> 중앙 무대(장소·등장인물·상황 묘사·전원 공유 3D 주사위 연출), 왼쪽 파티원·단서 보드, 오른쪽 실시간 대화·1:1 밀담, 하단 내 캐릭터 시트·소지품·채팅 팔레트, GM 전용 진행 드로어(장면 전환·NPC 조작·판정 요청).</li>
-            <li><strong>보관 및 JSON 백업:</strong> 브라우저 로컬 보관 및 JSON 파일 내보내기·검증·미리보기 복구.</li>
+            <li><strong>전용 5영역 세션 테이블:</strong> TRPG(6면·다면체 3D 주사위 판정, 성공·실패 분기 전개, 유저별 턴 순서 순환, GM 전용 진행 드로어)와 머더 미스터리(주사위 없는 단서 카드 열람·용의자 심문·모순 추궁·최종 진범 지목·1:1 밀담)를 장르 규칙에 맞게 분리 제공합니다.</li>
+            <li><strong>보관 및 JSON 백업:</strong> 브라우저 로컬 보관(`localStorage`) 및 JSON 파일 내보내기·검증·미리보기 복구.</li>
           </ul>
         </section>
 
         <section class="about-card" aria-labelledby="secStorage">
           <h2 id="secStorage">2. 데이터 보관 및 개인정보</h2>
           <ul>
-            <li><strong>로컬 보관:</strong> 등록한 시나리오와 진행 상태는 현재 브라우저 저장소에 보관되며, JSON 백업으로 다른 기기로 옮길 수 있습니다.</li>
-            <li><strong>개인정보 비수집:</strong> 실명·전화번호·이메일·비밀번호 등 민감한 개인정보를 수집하지 않습니다.</li>
+            <li><strong>저장 위치·유지 범위:</strong> 등록한 시나리오와 진행 상태는 같은 출처·같은 브라우저 프로필(`talemoa-w5:scenarios:v1`)에 보관되며, JSON 백업으로 다른 기기·주소로 옮길 수 있습니다.</li>
+            <li><strong>개인정보 비수집:</strong> 실명·전화번호·이메일·비밀번호·개인 API 키 등 민감한 개인정보를 수집하거나 저장하지 않습니다.</li>
             <li><strong>실시간 방 자동 정리:</strong> 모든 참가자가 퇴장하거나 탭을 닫으면 빈 파티 방은 자동으로 정리됩니다.</li>
+          </ul>
+        </section>
+
+        <section class="about-card" aria-labelledby="secSource">
+          <h2 id="secSource">3. 자료 출처 · 이용 조건 · 현재 한계</h2>
+          <ul>
+            <li><strong>자료 출처·이용 조건:</strong> 기본 수록 시나리오 13편(TRPG 7편·머더 미스터리 6편)은 직접 창작한 오리지널 가상 자료이며, 외부 API·유료 에셋 없이 브라우저 Web Audio API·Canvas 3D로 자체 구현했습니다.</li>
+            <li><strong>현재 한계 및 미확인 범위:</strong> 별도 백엔드 DB 미연동 환경에서는 동일 브라우저 다중 탭 기준 실시간 동기화로 동작하며, 스크린리더(NVDA·VoiceOver) 및 실물 모바일 기기 검증은 미확인 범위입니다.</li>
           </ul>
         </section>
       </div>
