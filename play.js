@@ -195,10 +195,13 @@
   const sessionChatForm = document.getElementById("sessionChatForm");
   const sessionChatInput = document.getElementById("sessionChatInput");
 
+  const doomLabel = document.getElementById("doomLabel");
   const bottomCharName = document.getElementById("bottomCharName");
   const bottomCharMeta = document.getElementById("bottomCharMeta");
   const bottomStatsRow = document.getElementById("bottomStatsRow");
+  const bottomInventoryLabel = document.getElementById("bottomInventoryLabel");
   const bottomInventoryTags = document.getElementById("bottomInventoryTags");
+  const bottomPaletteLabel = document.getElementById("bottomPaletteLabel");
   const bottomPaletteBtns = document.getElementById("bottomPaletteBtns");
 
   const gmDrawer = document.getElementById("gmDrawer");
@@ -207,6 +210,7 @@
   const gmNextTurnBtn = document.getElementById("gmNextTurnBtn");
   const gmNarrationInput = document.getElementById("gmNarrationInput");
   const gmNarrationBtn = document.getElementById("gmNarrationBtn");
+  const gmRollBlock = document.getElementById("gmRollBlock");
   const gmSceneBtns = document.getElementById("gmSceneBtns");
   const gmNpcNameInput = document.getElementById("gmNpcNameInput");
   const gmNpcLineInput = document.getElementById("gmNpcLineInput");
@@ -358,11 +362,13 @@
     });
 
     if (blueprint.mode === "MM") {
+      const soloHeadP = entrySoloFields.querySelector(".entry-solo-head p, .entry-solo-head span");
+      if (soloHeadP) soloHeadP.textContent = "배정된 역할과 목표를 확인하고 단서 열람·심문·추궁으로 진범을 밝히세요 (주사위 없음)";
       entrySoloFields.querySelector(".entry-dice-rows").hidden = true;
       entryStatsGrid.hidden = true;
       entryRollAllBtn.hidden = true;
       entryStartSoloBtn.disabled = false;
-      entryStartSoloBtn.textContent = "머더 미스터리 솔로 세션 시작";
+      entryStartSoloBtn.textContent = "머더 미스터리 추리 시작";
     }
 
     if (roomParam) {
@@ -688,6 +694,31 @@
     copyRoomLinkBtn.hidden = sess.mode !== "room";
     toggleGmDrawerBtn.hidden = sess.role !== "GM";
 
+    // 머더 미스터리(MM)에서는 주사위 UI를 완전히 숨기고 추리 전용 도구로 전환!
+    const isMm = blueprint.mode === "MM";
+    if (doomLabel) doomLabel.textContent = isMm ? "단서 수집" : "위기 시계";
+    if (bottomInventoryLabel) bottomInventoryLabel.textContent = isMm ? "역할 · 비밀 목표" : "특기 · 소지품";
+    if (gmRollBlock) gmRollBlock.hidden = isMm;
+    if (gmRollInitBtn) gmRollInitBtn.hidden = isMm;
+
+    if (isMm) {
+      if (bottomPaletteLabel) bottomPaletteLabel.textContent = "추리 · 토론 도구 (주사위 없음)";
+      bottomPaletteBtns.textContent = "";
+      const mmTools = [
+        { act: "share-clues", label: "확보 단서 요약 공유" },
+        { act: "open-whisper", label: "1:1 밀담 탭 열기" },
+        { act: "show-role", label: "내 역할·목표 확인" }
+      ];
+      mmTools.forEach((t) => {
+        const b = el("button", "palette-btn", t.label);
+        b.type = "button";
+        b.dataset.mmTool = t.act;
+        bottomPaletteBtns.appendChild(b);
+      });
+    } else {
+      if (bottomPaletteLabel) bottomPaletteLabel.textContent = "채팅 팔레트 (전원 공유 주사위)";
+    }
+
     // Build GM scene switcher buttons
     gmSceneBtns.textContent = "";
     const scenes = getSceneList();
@@ -769,11 +800,12 @@
     const activeTurn = getActiveTurnPlayer(players, session.turnOrder, session.turnIndex || 0);
     const isMyTurn = session.role === "GM" || !activeTurn || activeTurn.client_id === clientId;
 
-    // 1. Doom pips
+    // 1. Doom pips (TRPG: 위기 시계 / MM: 단서 수집 진행도)
     const pips = sessionDoomPips.querySelectorAll(".doom-pip");
+    const pipLevel = blueprint.mode === "MM" ? (session.clues ? session.clues.length : 0) : (session.doomClock || 1);
     pips.forEach((pip, idx) => {
       pip.className = "doom-pip";
-      if (idx < (session.doomClock || 1)) pip.classList.add(session.doomClock >= 4 ? "is-danger" : "is-lit");
+      if (idx < pipLevel) pip.classList.add(blueprint.mode !== "MM" && pipLevel >= 4 ? "is-danger" : "is-lit");
     });
 
     // 2. Left panel: Party (with active turn highlight + initiative) & Clues
@@ -794,12 +826,14 @@
       info.appendChild(nameRow);
       const subParts = [];
       if (pl.role === "GM") subParts.push("진행자 (GM)");
-      else {
+      else if (blueprint.mode === "MM") {
+        subParts.push("머더 미스터리 참가자");
+      } else {
         subParts.push(pl.character_json ? `${pl.character_json.gender} · ${pl.character_json.job}` : "플레이어");
         if (turnEntry && isRoom) subParts.push(`순서 ${turnEntry.init}`);
       }
       info.appendChild(el("span", "party-sub", subParts.join(" · ")));
-      if (pl.role !== "GM") {
+      if (pl.role !== "GM" && blueprint.mode !== "MM") {
         const bar = el("div", "vital-bar");
         const fill = el("div", "vital-bar-fill");
         const hpVal = typeof pl.hp === "number" ? pl.hp : session.hp;
@@ -904,7 +938,9 @@
     stageActionArea.textContent = "";
     if (session.finished) {
       const replayBox = el("div", "room-pending-roll");
-      replayBox.appendChild(el("span", "", "결말에 도달했습니다. 다른 선택과 주사위 결과로 새 분기를 체험해 보세요."));
+      replayBox.appendChild(el("span", "", blueprint.mode === "MM"
+        ? "사건이 종결되었습니다. 다른 조사·심문 순서로 다시 추리해 보세요."
+        : "결말에 도달했습니다. 다른 선택과 주사위 결과로 새 분기를 체험해 보세요."));
       const rb = el("button", "btn btn-primary btn-sm", "처음부터 다시 플레이");
       rb.type = "button";
       rb.addEventListener("click", () => location.reload());
@@ -992,37 +1028,26 @@
     }
   }
 
-  // ---- Murder Mystery Interactive Playable Loop ----
+  // ---- Murder Mystery Interactive Playable Loop (주사위 0개 · 순수 단서 카드·심문·추궁·지목) ----
   function renderMmChoices() {
     const row = el("div", "play-choices");
     const allClues = blueprint.clues || [];
     const found = session.clues || [];
-    const nextUnfound = allClues.find((c) => !found.includes(c));
-    if (nextUnfound) {
-      const b = el("button", "play-choice-btn", `현장 단서 조사하기 (${found.length}/${allClues.length} 확보)`);
+    const nextIdx = allClues.findIndex((c) => !found.includes(c));
+    if (nextIdx !== -1) {
+      const nextUnfound = allClues[nextIdx];
+      const b = el("button", "play-choice-btn", `[단서 카드 #${nextIdx + 1} 열람] 현장 단서 조사하기 (${found.length}/${allClues.length} 확보)`);
       b.type = "button";
-      b.addEventListener("click", async () => {
-        const val = rollDie(20);
-        const ok = val >= 7;
-        await playSharedDiceMotion(session.nickname, "현장 조사 (1d20)", 20, val, ok ? "단서 발견!" : "헛걸음 · 재조사 필요", ok ? "normal" : "fail");
-        if (ok) {
-          applyStoryStateUpdate((st) => {
-            if (!st.clues.includes(nextUnfound)) st.clues.push(nextUnfound);
-            st.narration = `[단서 확보] 현장을 샅샅이 뒤진 끝에 결정적 증거를 찾아냈습니다:\n"${nextUnfound}"`;
-            st.tag = `단서 ${st.clues.length}/${allClues.length} 확보`;
-            st.tone = "success";
-            st.round += 1;
-          });
-          addMessage("로컬 GM", "GM", `단서 확보: ${nextUnfound}`);
-        } else {
-          applyStoryStateUpdate((st) => {
-            st.narration = "현장이 어수선해 당장 결정적 흔적을 찾지 못했습니다. 다른 용의자를 심문하거나 다시 조사해 보세요.";
-            st.tag = "조사 실패";
-            st.tone = "fail";
-            st.round += 1;
-          });
-          addMessage("로컬 GM", "GM", "현장 조사에서 뚜렷한 흔적을 놓쳤습니다.");
-        }
+      b.addEventListener("click", () => {
+        if (window.TaleMoaSFX) window.TaleMoaSFX.playChime();
+        applyStoryStateUpdate((st) => {
+          if (!st.clues.includes(nextUnfound)) st.clues.push(nextUnfound);
+          st.narration = `[현장 단서 #${nextIdx + 1} 확보]\n"${nextUnfound}"\n\n이 단서를 바탕으로 용의자들의 알리바이에서 모순을 찾아 추궁해 보세요.`;
+          st.tag = `단서 ${st.clues.length}/${allClues.length} 확보`;
+          st.tone = "success";
+          st.round += 1;
+        });
+        addMessage("사건 진행", "GM", `[단서 카드 #${nextIdx + 1} 공개] ${nextUnfound}`);
       });
       row.appendChild(b);
     }
@@ -1197,7 +1222,7 @@
     const scenes = getSceneList();
     const firstSc = scenes[0];
     const tbl = getGenreTables(currentScenario.genre);
-    const charObj = role === "PLAYER" ? {
+    const charObj = (role === "PLAYER" && blueprint.mode === "TRPG") ? {
       gender: rollDie(6) <= 3 ? "남성" : "여성",
       job: tbl.jobs[rollDie(6) - 1],
       trait: tbl.traits[rollDie(6) - 1],
@@ -1266,7 +1291,7 @@
 
     // Auto-roll hidden table character if joining as PLAYER
     const tbl = getGenreTables(currentScenario.genre);
-    const charObj = role === "PLAYER" ? {
+    const charObj = (role === "PLAYER" && blueprint.mode === "TRPG") ? {
       gender: rollDie(6) <= 3 ? "남성" : "여성",
       job: tbl.jobs[rollDie(6) - 1],
       trait: tbl.traits[rollDie(6) - 1],
@@ -1485,10 +1510,34 @@
     renderAllPanels();
   }
 
-  // ---- Chat Palette (Broadcasts 3D Dice Motion to ALL participants!) ----
+  // ---- Chat Palette (TRPG: 3D 공유 주사위 / MM: 추리·토론 도구 — 주사위 없음) ----
   bottomPaletteBtns.addEventListener("click", async (e) => {
     const btn = e.target.closest(".palette-btn");
     if (!btn || !session) return;
+
+    // 머더 미스터리 전용 추리 도구 처리
+    if (btn.dataset.mmTool) {
+      const act = btn.dataset.mmTool;
+      if (act === "share-clues") {
+        const list = session.clues || [];
+        const txt = list.length > 0
+          ? `[단서 요약 공유]\n${list.map((c, i) => `${i + 1}. ${c}`).join("\n")}`
+          : "아직 확보한 단서가 없습니다. 현장 단서 카드를 먼저 열람해 보세요.";
+        addMessage(session.nickname, session.role, txt);
+      } else if (act === "open-whisper") {
+        activeLogTab = "whisper";
+        logTabs.forEach((t) => t.classList.toggle("is-active", t.dataset.logTab === "whisper"));
+        publicLogFeed.hidden = true;
+        whisperLogFeed.hidden = false;
+        whisperTargetBar.hidden = false;
+        showToast("1:1 밀담 탭으로 전환했습니다.");
+      } else if (act === "show-role") {
+        showToast(blueprint.role || "진범을 밝히고 사건의 진상을 추리하세요.");
+      }
+      return;
+    }
+
+    if (blueprint.mode === "MM") return;
     const sides = Number(btn.dataset.die);
     const stat = btn.dataset.stat;
     const val = rollDie(sides);

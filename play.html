@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="./style.css?v=5.6" />
-  <link rel="stylesheet" href="./play.css?v=5.6" />
+  <link rel="stylesheet" href="./style.css?v=5.7" />
+  <link rel="stylesheet" href="./play.css?v=5.7" />
 </head>
 <body class="play-body">
   <a href="#stageMain" class="skip-link">세션 무대 바로가기</a>
@@ -24,8 +24,8 @@
       <span id="sessionModePill" class="status-pill">솔로 세션</span>
     </div>
     <div class="session-bar-right">
-      <div class="doom-wrap" title="위기 시계">
-        <span class="micro-label">위기 시계</span>
+      <div class="doom-wrap" title="진행 시계">
+        <span id="doomLabel" class="micro-label">위기 시계</span>
         <div id="sessionDoomPips" class="doom-pips">
           <span class="doom-pip is-lit"></span>
           <span class="doom-pip"></span>
@@ -199,12 +199,12 @@
       </div>
 
       <div class="bottom-inventory">
-        <span class="micro-label">특기 · 소지품</span>
+        <span id="bottomInventoryLabel" class="micro-label">특기 · 소지품</span>
         <div id="bottomInventoryTags" class="sheet-tags"></div>
       </div>
 
       <div class="bottom-palette">
-        <span class="micro-label">채팅 팔레트 (전원 공유 주사위)</span>
+        <span id="bottomPaletteLabel" class="micro-label">채팅 팔레트 (전원 공유 주사위)</span>
         <div id="bottomPaletteBtns" class="bottom-palette-row">
           <button type="button" class="palette-btn" data-die="20" data-stat="관찰(PER)">1d20 관찰</button>
           <button type="button" class="palette-btn" data-die="20" data-stat="화술(CHA)">1d20 화술</button>
@@ -250,7 +250,7 @@
           </div>
         </div>
 
-        <div class="gm-block">
+        <div id="gmRollBlock" class="gm-block">
           <span class="micro-label">판정 요청 (목표 기준치 제시)</span>
           <div class="gm-roll-row">
             <select id="gmStatSel">
@@ -305,9 +305,9 @@
   <div id="playToast" class="vtt-toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./sfx.js?v=5.6"></script>
-  <script src="./dice3d.js?v=5.6"></script>
-  <script src="./stories.js?v=5.6"></script>
-  <script src="./play.js?v=5.6"></script>
+  <script src="./sfx.js?v=5.7"></script>
+  <script src="./dice3d.js?v=5.7"></script>
+  <script src="./stories.js?v=5.7"></script>
+  <script src="./play.js?v=5.7"></script>
 </body>
 </html>
