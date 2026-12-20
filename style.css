@@ -951,14 +951,15 @@
     }
 
     /* Week 5: 버전 뱃지, 안내 링크, about.html 전용 스타일 */
-    .version-badge {
+    .brand-name .version-badge {
       display: inline-flex;
       align-items: center;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
       font-size: 0.72rem;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
+      text-transform: none;
       color: var(--gold-bright);
       background: var(--gold-soft);
       border: 1px solid var(--border-gold);
@@ -985,16 +986,22 @@
     }
     .about-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
       margin-top: 18px;
+    }
+    @media (max-width: 720px) {
+      .about-grid {
+        grid-template-columns: 1fr;
+      }
     }
     .about-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 20px;
+      padding: 22px 24px;
       box-shadow: var(--shadow-sm);
+      word-break: keep-all;
     }
     .about-card h2 {
       margin: 0 0 10px;
