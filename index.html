@@ -6,6 +6,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111827'/%3E%3Cpath d='M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z' fill='%23e5bc6e'/%3E%3C/svg%3E" />
   <title>테모아 (TaleMoa) · 이야기를 모아, 세계를 열다.</title>
   <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./vtt.css" />
 </head>
 <body>
   <a href="#mainContent" class="skip-link">본문 바로가기</a>
@@ -24,7 +25,7 @@
           <div class="brand-name">
             <strong>테모아</strong>
             <span>TaleMoa</span>
-            <span class="version-badge" id="appVersionBadge">v2.0</span>
+            <span class="version-badge" id="appVersionBadge">v3.0</span>
           </div>
           <span class="brand-slogan">이야기를 모아, 세계를 열다.</span>
         </div>
@@ -519,7 +520,7 @@
         <button type="button" class="btn btn-sm" id="closeRoomDialogBtn">닫기</button>
       </div>
 
-      <!-- 로비: 방 만들기 / 코드 참가 -->
+      <!-- 로비: 열린 방 목록 / 방 만들기 / 코드 참가 -->
       <div id="roomLobbyView">
         <p style="margin: 10px 0; font-size: 0.88rem; color: var(--text-muted);">
           선택 시나리오: <strong id="roomScenarioTitle" style="color: var(--gold-bright);">수몰지 4번지</strong>
@@ -539,14 +540,19 @@
         </div>
 
         <div class="room-lobby-actions">
-          <button type="button" id="createRoomBtn" class="btn btn-primary">새 실시간 방 만들기</button>
+          <button type="button" id="createRoomBtn" class="btn btn-primary">새 VTT 플레이룸 열기</button>
           <div class="room-join-inline">
             <label for="joinCodeInput" class="skip-link">방 코드</label>
             <input type="text" id="joinCodeInput" maxlength="10" placeholder="초대 코드 (예: TM-A1B2)" autocomplete="off" />
-            <button type="button" id="joinRoomBtn" class="btn">코드로 참가</button>
+            <button type="button" id="joinRoomBtn" class="btn">코드로 입장</button>
           </div>
         </div>
         <p id="roomLobbyMsg" style="margin: 8px 0 0; font-size: 0.84rem; min-height: 1.2em;"></p>
+
+        <div style="margin-top: 12px;">
+          <span class="field-label">열린 파티 방 목록 (클릭 1번으로 바로 참가)</span>
+          <div id="openRoomsList" class="open-rooms-list"></div>
+        </div>
 
         <details class="glossary" style="margin-top: 14px;">
           <summary>⚙ Supabase 글로벌 실시간 서버 연결 설정 (Cloudflare 배포 시 자동 연동)</summary>
@@ -649,6 +655,174 @@
       </div>
     </div>
   </dialog>
+
+  <!-- 8. 풀스크린 VTT 플레이룸 (3D 주사위 모션 · 채팅 팔레트 · 1:1 밀담 · 비밀 투표 · GM/PL 분리) -->
+  <div id="vttOverlay" class="vtt-overlay" hidden role="region" aria-label="테모아 VTT 플레이룸">
+    <header class="vtt-topbar">
+      <div class="vtt-top-left">
+        <span id="vttRoomCodePill" class="vtt-room-pill">TM-0000</span>
+        <span id="vttScenarioTitle" class="vtt-title">수몰지 4번지</span>
+        <span id="vttModeBadge" class="status-pill is-saved">실시간 VTT</span>
+      </div>
+      <div class="vtt-top-right">
+        <button type="button" id="vttSoundToggleBtn" class="btn btn-sm" aria-pressed="true">🔊 주사위 효과음 켜짐</button>
+        <button type="button" id="vttCopyInviteBtn" class="btn btn-sm">초대 링크 복사</button>
+        <button type="button" id="vttExitBtn" class="btn btn-sm btn-danger">플레이룸 나가기</button>
+      </div>
+    </header>
+
+    <div class="vtt-grid">
+      <!-- 좌측: 파티원 아바타 & 내 캐릭터 시트 / 비밀 캐릭터 북 -->
+      <aside class="vtt-col vtt-col-left" aria-label="파티원 및 캐릭터 시트">
+        <div class="vtt-section">
+          <h4>👥 참가자 목록 (실시간)</h4>
+          <div id="vttMemberList"></div>
+        </div>
+
+        <div class="vtt-section" id="vttPlayerSheetBox">
+          <h4>📄 내 캐릭터 시트 / 비밀 북</h4>
+          <p id="vttMySheetText" style="margin: 0 0 8px; font-size: 0.8rem; color: var(--text-muted); line-height: 1.5;">
+            주사위를 굴려 캐릭터를 생성하세요.
+          </p>
+          <button type="button" id="vttRollCharSheetBtn" class="btn btn-sm btn-primary" style="width: 100%;">🎲 캐릭터 주사위 굴리기</button>
+        </div>
+
+        <div class="vtt-section" id="vttSecretBookBox" hidden>
+          <h4>🔒 내 비밀 캐릭터 북 (나만 보임)</h4>
+          <p id="vttSecretBookText" style="margin: 0; font-size: 0.8rem; color: #fde68a; line-height: 1.55;"></p>
+        </div>
+      </aside>
+
+      <!-- 중앙: 장면 전경 배너 + 3D 주사위 모션 오버레이 + 채팅/밀담 + 액션 독 -->
+      <section class="vtt-col vtt-col-center" aria-label="세션 무대 및 채팅">
+        <div id="vttStageBanner" class="vtt-stage-banner" data-genre="호러·오컬트">
+          <div class="vtt-stage-row">
+            <div>
+              <h3 id="vttSceneHeading" class="vtt-scene-name">대기실 · 세션 준비 중</h3>
+              <p id="vttSceneSub" style="margin: 4px 0 0; font-size: 0.8rem; color: var(--text-muted);">
+                GM이 장면을 열거나 판정을 요청하면 실시간으로 진행됩니다.
+              </p>
+            </div>
+            <div class="vtt-phase-bar">
+              <span style="font-size: 0.76rem; color: var(--text-muted);">위기 시계</span>
+              <div id="vttDoomPips" class="doom-pips" aria-label="위기 시계">
+                <span class="doom-pip is-lit"></span>
+                <span class="doom-pip"></span>
+                <span class="doom-pip"></span>
+                <span class="doom-pip"></span>
+              </div>
+              <span id="vttTimerPill" class="vtt-timer-pill">페이즈: 대기 · 00:00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D 주사위 굴림 모션 오버레이 -->
+        <div id="vttDiceFx" class="dice-fx-overlay" aria-hidden="true">
+          <div id="vttDiceFxCard" class="dice-fx-card">
+            <span id="vttDiceFxLabel" class="dice-fx-label">1d20 관찰 판정</span>
+            <div id="vttDicePoly" class="dice-poly">20</div>
+            <span id="vttDiceFxOutcome" class="dice-fx-outcome">굴리는 중...</span>
+          </div>
+        </div>
+
+        <div class="vtt-chat-tabs" role="tablist">
+          <button type="button" class="vtt-tab-btn is-active" data-vtt-tab="public" role="tab" aria-selected="true">💬 전체 세션 로그</button>
+          <button type="button" class="vtt-tab-btn" data-vtt-tab="whisper" role="tab" aria-selected="false">🤫 1:1 밀담 (귓속말)</button>
+        </div>
+
+        <div id="vttPublicLog" class="vtt-log" role="log" aria-live="polite"></div>
+        <div id="vttWhisperLog" class="vtt-log" role="log" aria-live="polite" hidden></div>
+
+        <div class="vtt-input-dock">
+          <!-- 플레이어 판정 요청 응답 배너 -->
+          <div id="vttPendingRollBanner" class="room-pending-roll" hidden>
+            <span id="vttPendingRollText"></span>
+            <button type="button" id="vttAnswerRollBtn" class="btn btn-sm btn-primary">🎲 주사위 굴리기</button>
+          </div>
+
+          <!-- 밀담 대상 선택 (밀담 탭일 때만 노출) -->
+          <div id="vttWhisperTargetRow" style="display: none; align-items: center; gap: 8px;">
+            <label for="vttWhisperTarget" class="field-label" style="margin: 0;">밀담 상대:</label>
+            <select id="vttWhisperTarget" style="max-width: 220px;"></select>
+          </div>
+
+          <form id="vttChatForm" class="play-input-row" novalidate>
+            <label for="vttChatInput" class="skip-link">행동·대사·GM 서술 입력</label>
+            <input type="text" id="vttChatInput" autocomplete="off" placeholder="행동 선언, 캐릭터 대사, 또는 GM 서술을 입력하세요..." />
+            <button type="submit" class="btn btn-primary">전송</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 우측: 채팅 팔레트 / GM 컨트롤 / 단서 보드 / 비밀 투표 -->
+      <aside class="vtt-col vtt-col-right" aria-label="주사위 팔레트 및 GM 도구">
+        <!-- 코코포리아 스타일 채팅 팔레트 -->
+        <div class="vtt-section">
+          <h4>🎲 채팅 팔레트 (클릭 즉시 주사위 모션)</h4>
+          <div id="vttPaletteGrid" class="palette-grid">
+            <button type="button" class="palette-btn" data-die="20" data-stat="관찰(PER)">1d20 관찰</button>
+            <button type="button" class="palette-btn" data-die="20" data-stat="화술(CHA)">1d20 화술</button>
+            <button type="button" class="palette-btn" data-die="20" data-stat="손재주(DEX)">1d20 손재주</button>
+            <button type="button" class="palette-btn" data-die="20" data-stat="배짱(WIL)">1d20 배짱</button>
+            <button type="button" class="palette-btn" data-die="100" data-stat="이성(SAN)">1d100 이성</button>
+            <button type="button" class="palette-btn" data-die="6" data-stat="비공개 표">1d6 결과표</button>
+            <button type="button" class="palette-btn" data-die="4" data-stat="피해">1d4 피해</button>
+            <button type="button" class="palette-btn" data-die="12" data-stat="특수">1d12 특수</button>
+          </div>
+        </div>
+
+        <!-- GM 전용 진행 패널 -->
+        <div class="vtt-section" id="vttGmControls" hidden>
+          <h4>👑 GM 전용 컨트롤 (비공개)</h4>
+          <p id="vttGmSecretNote" style="margin: 0 0 8px; font-size: 0.78rem; color: var(--text-muted); line-height: 1.5;"></p>
+          <div class="action-bar" style="margin: 0 0 8px;">
+            <button type="button" id="vttClockDownBtn" class="btn btn-sm">시계 -1</button>
+            <button type="button" id="vttClockUpBtn" class="btn btn-sm">시계 +1</button>
+            <button type="button" id="vttPhaseNextBtn" class="btn btn-sm">페이즈 전환 ▶</button>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
+            <select id="vttGmStatSel" style="flex: 1; min-width: 90px;" aria-label="판정 스탯">
+              <option value="관찰(PER)">관찰(PER)</option>
+              <option value="화술(CHA)">화술(CHA)</option>
+              <option value="손재주(DEX)">손재주(DEX)</option>
+              <option value="배짱(WIL)">배짱(WIL)</option>
+            </select>
+            <select id="vttGmDieSel" style="width: 74px;" aria-label="주사위">
+              <option value="20">1d20</option>
+              <option value="100">1d100</option>
+              <option value="6">1d6</option>
+            </select>
+            <input type="number" id="vttGmDcInput" min="1" max="100" value="12" style="width: 62px;" aria-label="목표 기준치" />
+            <button type="button" id="vttGmReqBtn" class="btn btn-sm btn-primary" style="width: 100%;">🎲 플레이어에게 판정 요청</button>
+          </div>
+          <div class="play-input-row">
+            <input type="text" id="vttGmClueInput" placeholder="공개할 단서 입력..." autocomplete="off" />
+            <button type="button" id="vttGmClueBtn" class="btn btn-sm">공개</button>
+          </div>
+        </div>
+
+        <!-- 공개 단서 보드 -->
+        <div class="vtt-section">
+          <h4>🔍 공개된 단서 보드</h4>
+          <div id="vttClueBoard">
+            <p style="margin: 0; font-size: 0.78rem; color: var(--text-muted);">아직 공개된 단서가 없습니다.</p>
+          </div>
+        </div>
+
+        <!-- 비밀 투표 (1인 1표) -->
+        <div class="vtt-section" id="vttVoteBox">
+          <h4>⚖️ 최종 비밀 투표</h4>
+          <div class="play-input-row">
+            <input type="text" id="vttVoteInput" placeholder="지목할 인물 이름..." autocomplete="off" />
+            <button type="button" id="vttVoteSubmitBtn" class="btn btn-sm">투표</button>
+          </div>
+          <p id="vttVoteStatus" style="margin: 6px 0 0; font-size: 0.76rem; color: var(--text-muted);"></p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="vttToast" class="vtt-toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./stories.js"></script>
