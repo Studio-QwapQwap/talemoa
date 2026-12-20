@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="./style.css?v=5.5" />
-  <link rel="stylesheet" href="./play.css?v=5.5" />
+  <link rel="stylesheet" href="./style.css?v=5.6" />
+  <link rel="stylesheet" href="./play.css?v=5.6" />
 </head>
 <body class="play-body">
   <a href="#stageMain" class="skip-link">세션 무대 바로가기</a>
@@ -142,7 +142,13 @@
           <div class="stage-meta-top">
             <span id="stageSceneBadge" class="stage-badge">SCENE 01</span>
             <span id="stageLocationText" class="stage-location">청수리 다리</span>
+            <span id="stageOutcomeTag" class="stage-outcome-tag" hidden>탐색 개시</span>
           </div>
+          <div id="stageTurnBanner" class="stage-turn-banner">
+            <span id="stageRoundPill" class="turn-round-pill">ROUND 1</span>
+            <strong id="stageTurnText" class="turn-active-text">현재 턴: 모험가 — 행동을 선언하세요</strong>
+          </div>
+          <div id="stageWorldFlags" class="stage-world-flags" hidden></div>
           <h2 id="stageSceneTitle" class="stage-title">1장 · 물소리 울리는 청수리 다리</h2>
 
           <!-- 등장인물 스탠딩/초상화 슬롯 -->
@@ -219,6 +225,18 @@
       </div>
       <div class="gm-drawer-body">
         <div class="gm-block">
+          <span class="micro-label">턴 순서 · 이니셔티브 관리</span>
+          <div class="action-bar" style="margin-bottom: 8px;">
+            <button type="button" id="gmRollInitBtn" class="btn btn-sm">이니셔티브(1d20) 순서 정하기</button>
+            <button type="button" id="gmNextTurnBtn" class="btn btn-primary btn-sm">다음 턴 넘기기 →</button>
+          </div>
+          <div class="play-input-row">
+            <input type="text" id="gmNarrationInput" placeholder="중앙 무대 상황 묘사 직접 갱신..." autocomplete="off" />
+            <button type="button" id="gmNarrationBtn" class="btn btn-sm">상황 반영</button>
+          </div>
+        </div>
+
+        <div class="gm-block">
           <span class="micro-label">시나리오 장면 전환 (중앙 무대 즉시 변경)</span>
           <div id="gmSceneBtns" class="gm-scene-btns"></div>
         </div>
@@ -287,9 +305,9 @@
   <div id="playToast" class="vtt-toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./sfx.js?v=5.5"></script>
-  <script src="./dice3d.js?v=5.5"></script>
-  <script src="./stories.js?v=5.5"></script>
-  <script src="./play.js?v=5.5"></script>
+  <script src="./sfx.js?v=5.6"></script>
+  <script src="./dice3d.js?v=5.6"></script>
+  <script src="./stories.js?v=5.6"></script>
+  <script src="./play.js?v=5.6"></script>
 </body>
 </html>

@@ -307,7 +307,117 @@
 .stage-meta-top {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+.stage-outcome-tag {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--line-brass);
+  background: var(--brass-soft);
+  color: var(--brass-bright);
+}
+
+.stage-outcome-tag.is-success {
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(74, 222, 128, 0.12);
+  color: #86efac;
+}
+
+.stage-outcome-tag.is-fail {
+  border-color: rgba(248, 113, 113, 0.6);
+  background: rgba(248, 113, 113, 0.14);
+  color: #fca5a5;
+}
+
+.stage-turn-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-brass);
+  background: rgba(200, 162, 82, 0.08);
+}
+
+.stage-turn-banner.is-waiting {
+  border-color: var(--line);
+  background: rgba(18, 20, 26, 0.72);
+}
+
+.turn-round-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--brass);
+  color: #0c0d10;
+  flex-shrink: 0;
+}
+
+.turn-active-text {
+  font-size: 0.82rem;
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.stage-world-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.world-flag-chip {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: rgba(20, 23, 30, 0.9);
+  color: var(--ink-secondary);
+}
+
+.world-flag-chip.is-crisis {
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #fca5a5;
+}
+
+.party-card.is-active-turn {
+  border-color: var(--brass);
+  background: rgba(200, 162, 82, 0.12);
+  box-shadow: 0 0 0 1px rgba(200, 162, 82, 0.35);
+}
+
+.party-turn-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  border-radius: 4px;
+  background: var(--brass);
+  color: #0c0d10;
+  vertical-align: middle;
+}
+
+.stage-narration-box.is-success {
+  border-left-color: #4ade80;
+  background: rgba(14, 24, 20, 0.92);
+}
+
+.stage-narration-box.is-fail {
+  border-left-color: #f87171;
+  background: rgba(28, 15, 18, 0.92);
+}
+
+.stage-narration-box.is-ending {
+  border: 1px solid var(--brass);
+  border-left: 3px solid var(--brass-bright);
+  background: rgba(24, 21, 16, 0.95);
 }
 
 .stage-badge {
@@ -392,6 +502,7 @@
   line-height: 1.78;
   color: var(--ink-primary);
   word-break: keep-all;
+  white-space: pre-line;
 }
 
 .stage-action-area {
