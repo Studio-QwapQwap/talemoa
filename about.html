@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>서비스 안내 — 테모아 (TaleMoa) v5.0</title>
+  <title>서비스 안내 — 테모아 (TaleMoa) v5.1</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23111827'/%3E%3Cpath d='M12 2.5L14.8 9.2L21.5 12L14.8 14.8L12 21.5L9.2 14.8L2.5 12L9.2 9.2L12 2.5Z' fill='%23E5BC6E'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%23111827'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./style.css" />
 </head>
@@ -23,7 +23,7 @@
           <div class="brand-name">
             <strong>테모아</strong>
             <span>TaleMoa</span>
-            <span class="version-badge">v5.0</span>
+            <span class="version-badge">v5.1</span>
           </div>
           <span class="brand-slogan">이야기를 모아, 세계를 열다.</span>
         </div>
@@ -42,15 +42,15 @@
         <h1>테모아 (TaleMoa) 사용 범위와 운영 기준</h1>
         <p>
           테모아는 TRPG·머더 미스터리 시나리오를 조건에 맞게 탐색하고 가상 시나리오를 추가·보관하는
-          수업용 정적 웹 프로토타입(v5.0)입니다. 실제 기능과 향후 확장 계획을 구분해 안내합니다.
+          수업용 정적 웹 프로토타입(v5.1)입니다. 실제 기능과 향후 확장 계획을 구분해 안내합니다.
         </p>
       </div>
     </header>
 
     <main id="aboutMain" tabindex="-1">
       <div class="about-banner" role="note">
-        <strong>현재 버전(v5.0) 안내:</strong> 로그인·결제·유료 API·서버 DB·실시간 플레이룸·실제 AI GM 연동은 포함되지 않았습니다.
-        모든 데이터는 수업 실습용 가상 시나리오이며, 실제 상업 서비스나 공식 저작물 배포처가 아닙니다.
+        <strong>현재 버전(v5.1) 안내:</strong> 로그인·결제·유료 API·서버 DB·실시간 다중 플레이룸·외부 LLM API 연동은 포함되지 않았습니다.
+        단, 외부 API 키 없이 브라우저 안에서 동작하는 <strong>자체 규칙 기반 로컬 GM 플레이 체험</strong>(2d6 주사위 판정·자유 행동 해석·단서 추리)을 제공합니다.
       </div>
 
       <div class="about-grid">
@@ -60,6 +60,7 @@
             <li><strong>검색·분류·정렬:</strong> 제목·줄거리 키워드 검색(공백만 입력 시 검색어만 해제), 유형(TRPG·머더 미스터리)·장르·인원(1~10인)·진행 방식 AND 필터, 4종 정렬.</li>
             <li><strong>가상 시나리오 추가·삭제:</strong> 필수값·인원 범위(1~10명, 최소≤최대)·전체 목록 중복 검사 후 추가, 사용자 추가 항목 개별 삭제.</li>
             <li><strong>저장·JSON 백업·복구:</strong> 명시적 브라우저 저장, 100 KiB·200건 이하 JSON 스키마 검사, 적용 전 미리보기·동의 확인·취소·1회 되돌리기.</li>
+            <li><strong>로컬 GM 플레이 체험 (API 키 미사용):</strong> 모든 시나리오에서 ‘▶ 플레이’로 TRPG 2d6 주사위 판정·자유 행동 해석·장면 전개 또는 머더 미스터리 단서 조사·알리바이 심문·최종 범인 투표를 바로 체험.</li>
             <li><strong>접근성:</strong> 본문 바로가기, 키보드 초점 표시, 모달 닫힘·Escape 취소 시 초점 복귀, 320 CSS px 좁은 화면 및 200% 확대 대응.</li>
           </ul>
         </section>

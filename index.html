@@ -24,7 +24,7 @@
           <div class="brand-name">
             <strong>테모아</strong>
             <span>TaleMoa</span>
-            <span class="version-badge" id="appVersionBadge">v5.0</span>
+            <span class="version-badge" id="appVersionBadge">v5.1</span>
           </div>
           <span class="brand-slogan">이야기를 모아, 세계를 열다.</span>
         </div>
@@ -164,7 +164,7 @@
     </main>
 
     <footer class="ethics-note">
-      <strong>테모아 (TaleMoa) 서비스 운영 및 AI 윤리 준수 안내 (공개 프로토타입 v5.0)</strong>
+      <strong>테모아 (TaleMoa) 서비스 운영 및 AI 윤리 준수 안내 (공개 프로토타입 v5.1)</strong>
       <ul>
         <li>실명·전화번호·이메일·현재 위치·비밀번호·API 키 등 개인정보를 수집하거나 저장하지 않습니다.</li>
         <li>초기 시나리오 12편(TRPG 6편 · 머더 미스터리 6편)은 타인의 저작물을 복제하지 않고 수업 실습을 위해 직접 작성한 가상 예시입니다.</li>
@@ -356,11 +356,55 @@
         <div class="module-tags" id="dialogModules"></div>
       </div>
       <div class="dialog-note" id="dialogScopeNote">
-        프로토타입 안내: 테모아 v5.0에서는 키워드 검색·분류, 가상 시나리오 추가·삭제, 브라우저 저장, JSON 백업·복구, 접근성 개선까지 구현되어 있습니다.
+        프로토타입 안내: 테모아 v5.1에서는 키워드 검색·분류, 가상 시나리오 추가·삭제, 브라우저 저장, JSON 백업·복구, 그리고 API 키 없이 동작하는 자체 규칙 기반 로컬 GM 플레이 체험을 제공합니다.
       </div>
       <div class="dialog-note" id="dialogAiNote" hidden>
-        AI GM 안내: 현재 실제 AI 모델은 연동되지 않았습니다. ‘AI GM 지원 예정’은 향후 확장 시 AI 진행 모드를 지원할 시나리오를 구분하기 위한 표기입니다.
+        로컬 GM 안내: 현재 외부 LLM 유료 API는 연동되지 않았습니다. ‘▶ 플레이’ 버튼으로 브라우저 내장 규칙 기반 진행 엔진(주사위 판정·자유 행동 해석·단서 추리)을 바로 체험할 수 있습니다.
       </div>
+      <div class="action-bar" style="margin-top: 14px;">
+        <button type="button" id="detailPlayBtn" class="btn btn-primary">▶ 자체 GM으로 플레이 체험</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 6. 자체 규칙 기반 로컬 GM 플레이 모달 -->
+  <dialog id="playDialog" class="dialog-play" aria-labelledby="playDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-top">
+        <div>
+          <h3 id="playDialogTitle" style="margin: 0;">시나리오 플레이</h3>
+          <p id="playEngineNotice" class="play-engine-notice">자체 규칙 기반 로컬 GM · 외부 LLM/API 키 미사용 · 오프라인 정적 동작</p>
+        </div>
+        <div class="action-bar" style="margin: 0;">
+          <button type="button" class="btn btn-sm" id="restartPlayBtn">다시 시작</button>
+          <button type="button" class="btn btn-sm" id="closePlayDialogBtn">닫기</button>
+        </div>
+      </div>
+
+      <div class="play-hud" id="playHud" aria-live="polite">
+        <div class="play-stat"><span class="play-stat-label">진행</span><strong id="playStageText">1 / 3</strong></div>
+        <div class="play-stat"><span class="play-stat-label" id="playVitalLabel">체력 (HP)</span><strong id="playVitalText">10 / 10</strong></div>
+        <div class="play-stat"><span class="play-stat-label">확보 단서</span><strong id="playClueText">0 / 3</strong></div>
+        <div class="play-stat"><span class="play-stat-label">직전 판정</span><strong id="playDiceText">대기 중</strong></div>
+      </div>
+
+      <div id="playClueBar" class="play-clue-bar" hidden>
+        <span class="play-clue-title">확보한 단서:</span>
+        <div id="playClueTags" class="module-tags"></div>
+      </div>
+
+      <div id="playLog" class="play-log" role="log" aria-live="polite" aria-label="게임 진행 기록"></div>
+
+      <div class="play-choices-wrap">
+        <span class="field-label" style="margin-bottom: 6px;">추천 행동 선택 (또는 아래에 자유 행동 직접 입력)</span>
+        <div id="playChoices" class="play-choices"></div>
+      </div>
+
+      <form id="playActionForm" class="play-input-row" novalidate>
+        <label for="playActionInput" class="skip-link">자유 행동 입력</label>
+        <input type="text" id="playActionInput" autocomplete="off" placeholder="예: 등대 꼭대기를 조사한다 / 집사에게 알리바이를 묻는다 / 힌트" />
+        <button type="submit" id="playSendBtn" class="btn btn-primary">행동 실행</button>
+      </form>
     </div>
   </dialog>
 
