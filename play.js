@@ -245,45 +245,154 @@
     toastTimer = setTimeout(() => playToast.classList.remove("is-show"), 2200);
   }
 
-  // 진짜 다면체 주사위 SVG 생성기 (d4 삼각뿔 · d6 정육면체 · d8 팔면체 · d10/d100 십면체 · d12 십이면체 · d20 정20면체)
-  function buildPolyDieSvg(sides) {
+  // 실제 정20면체 인접면 번호표 (테이블탑 표준 d20 기준)
+  const D20_ADJ = {
+    1: [7, 13, 19], 2: [12, 18, 20], 3: [16, 17, 19], 4: [11, 14, 18],
+    5: [13, 15, 18], 6: [9, 14, 16], 7: [1, 15, 17], 8: [10, 16, 20],
+    9: [6, 11, 19], 10: [8, 12, 17], 11: [4, 9, 13], 12: [2, 10, 15],
+    13: [1, 5, 11], 14: [4, 6, 20], 15: [5, 7, 12], 16: [3, 6, 8],
+    17: [3, 7, 10], 18: [2, 4, 5], 19: [1, 3, 9], 20: [2, 8, 14]
+  };
+
+  // d6 정육면체 각 면(1~6)이 정면을 향하게 하는 3D 회전 각도 (마주보는 면 합 = 7)
+  const D6_FACE_ROT = {
+    1: { x: 0, y: 0 },
+    2: { x: -90, y: 0 },
+    3: { x: 0, y: -90 },
+    4: { x: 0, y: 90 },
+    5: { x: 90, y: 0 },
+    6: { x: 0, y: 180 }
+  };
+
+  function getNeighborVals(sides, val, count) {
+    if (sides === 20 && D20_ADJ[val]) return D20_ADJ[val];
+    const out = [];
+    const step = Math.max(1, Math.floor(sides / (count + 1)));
+    for (let i = 1; i <= count; i++) {
+      let n = ((val - 1 + i * step) % sides) + 1;
+      if (n === val) n = (n % sides) + 1;
+      out.push(n);
+    }
+    return out;
+  }
+
+  // 진짜 6면 3D d6 정육면체 DOM 생성 (6개 면 전체에 숫자 각인)
+  function build3dCubeD6() {
+    const tilt = el("div", "dice-3d-tilt");
+    const cube = el("div", "dice-3d-cube");
+    [1, 2, 3, 4, 5, 6].forEach((n) => {
+      const face = el("div", `dice-3d-face face-${n}`, String(n));
+      face.dataset.face = String(n);
+      cube.appendChild(face);
+    });
+    tilt.appendChild(cube);
+    return { tilt, cube };
+  }
+
+  // 다면체 주사위 SVG 생성기 (정면 + 인접면 모두 숫자 각인: d4 · d8 · d10/d100 · d12 · d20)
+  function buildPolyDieSvg(sides, centerVal) {
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("viewBox", "0 0 100 100");
-    const add = (tag, attrs) => {
+    const add = (tag, attrs, textContent) => {
       const node = document.createElementNS(svgNS, tag);
       Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+      if (textContent !== undefined) node.textContent = String(textContent);
       svg.appendChild(node);
+      return node;
+    };
+    const addNum = (x, y, txt, size, opts = {}) => {
+      const attrs = {
+        x: String(x),
+        y: String(y),
+        "text-anchor": "middle",
+        "dominant-baseline": "central",
+        "font-family": "'Noto Serif KR', Georgia, serif",
+        "font-weight": "700",
+        "font-size": String(size),
+        fill: opts.fill || "#0c0d10",
+        opacity: opts.opacity !== undefined ? String(opts.opacity) : "1"
+      };
+      if (opts.transform) attrs.transform = opts.transform;
+      add("text", attrs, txt);
+      if (opts.underline && (txt === 6 || txt === 9)) {
+        add("line", {
+          x1: String(x - 5), y1: String(y + size * 0.44),
+          x2: String(x + 5), y2: String(y + size * 0.44),
+          stroke: "#0c0d10", "stroke-width": "1.6", "stroke-linecap": "round"
+        });
+      }
     };
 
+    const val = Math.max(1, Math.min(sides, Number(centerVal) || sides));
+    const nb = getNeighborVals(sides, val, 5);
+
     if (sides === 4) {
-      add("polygon", { points: "50,6 94,88 6,88", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.4" });
-      add("polyline", { points: "50,6 50,58 94,88", fill: "none", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.8" });
-      add("line", { x1: "50", y1: "58", x2: "6", y2: "88", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.8" });
-    } else if (sides === 6) {
-      // 입체 정육면체(등각 3D 큐브)
-      add("polygon", { points: "50,6 90,28 90,72 50,94 10,72 10,28", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.4" });
-      add("polygon", { points: "50,6 90,28 50,50 10,28", fill: "#e0be74", opacity: "0.75" });
-      add("polygon", { points: "50,50 90,28 90,72 50,94", fill: "#9e7b34", opacity: "0.55" });
-      add("polyline", { points: "10,28 50,50 90,28", fill: "none", stroke: "rgba(12,13,16,0.38)", "stroke-width": "1.8" });
-      add("line", { x1: "50", y1: "50", x2: "50", y2: "94", stroke: "rgba(12,13,16,0.38)", "stroke-width": "1.8" });
+      // d4 삼각뿔: 정면 삼각형 + 오른쪽 입체 측면 + 인접 숫자
+      add("polygon", { points: "46,8 84,86 8,86", fill: "#e4c278", stroke: "#f2efe9", "stroke-width": "2.2", "stroke-linejoin": "round" });
+      add("polygon", { points: "46,8 94,72 84,86", fill: "#a68036", stroke: "#f2efe9", "stroke-width": "2.2", "stroke-linejoin": "round" });
+      add("line", { x1: "46", y1: "8", x2: "84", y2: "86", stroke: "rgba(12,13,16,0.4)", "stroke-width": "1.6" });
+      addNum(46, 56, val, 26, { fill: "#0c0d10" });
+      addNum(23, 78, nb[0], 10, { fill: "#0c0d10", opacity: 0.46, transform: "rotate(-28 23 78)" });
+      addNum(69, 78, nb[1], 10, { fill: "#0c0d10", opacity: 0.46, transform: "rotate(28 69 78)" });
+      addNum(79, 58, nb[2], 10, { fill: "#0c0d10", opacity: 0.56, transform: "translate(79 58) rotate(56) scale(0.72, 1) translate(-79 -58)" });
     } else if (sides === 8) {
-      add("polygon", { points: "50,4 94,50 50,96 6,50", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.4" });
-      add("polygon", { points: "50,18 80,50 50,82 20,50", fill: "#e0be74", opacity: "0.45", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.6" });
+      // d8 팔면체: 정면 정삼각형 + 좌/우/하단 인접 삼각형 모두 숫자 각인
+      add("polygon", { points: "50,6 93,50 50,95 7,50", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.2", "stroke-linejoin": "round" });
+      add("polygon", { points: "50,6 18,65 7,50", fill: "#d5b061", stroke: "rgba(12,13,16,0.36)", "stroke-width": "1.4" });
+      add("polygon", { points: "50,6 93,50 82,65", fill: "#ae883b", stroke: "rgba(12,13,16,0.36)", "stroke-width": "1.4" });
+      add("polygon", { points: "18,65 82,65 50,95", fill: "#95722d", stroke: "rgba(12,13,16,0.36)", "stroke-width": "1.4" });
+      add("polygon", { points: "50,6 82,65 18,65", fill: "#e6c67e", stroke: "rgba(12,13,16,0.42)", "stroke-width": "1.6" });
+      addNum(50, 48, val, 24, { underline: true });
+      addNum(24, 44, nb[0], 10.5, { opacity: 0.56, transform: "rotate(-34 24 44)" });
+      addNum(76, 44, nb[1], 10.5, { opacity: 0.56, transform: "rotate(34 76 44)" });
+      addNum(50, 79, nb[2], 10.5, { opacity: 0.52, transform: "rotate(180 50 79)" });
     } else if (sides === 10 || sides === 100) {
-      add("polygon", { points: "50,5 92,42 74,88 50,96 26,88 8,42", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.4" });
-      add("polyline", { points: "50,5 50,64 92,42", fill: "none", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.6" });
-      add("polyline", { points: "8,42 50,64 50,96", fill: "none", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.6" });
+      // d10 / d100 십면체: 정면 연꼴 면 + 좌우/하단 인접면 숫자
+      add("polygon", { points: "50,5 92,43 75,85 50,95 25,85 8,43", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.2", "stroke-linejoin": "round" });
+      add("polygon", { points: "50,5 27,47 8,43", fill: "#d9b669", stroke: "rgba(12,13,16,0.34)", "stroke-width": "1.4" });
+      add("polygon", { points: "50,5 92,43 73,47", fill: "#b28c3f", stroke: "rgba(12,13,16,0.34)", "stroke-width": "1.4" });
+      add("polygon", { points: "27,47 50,76 25,85 8,43", fill: "#bd9647", stroke: "rgba(12,13,16,0.34)", "stroke-width": "1.4" });
+      add("polygon", { points: "73,47 92,43 75,85 50,76", fill: "#9b7831", stroke: "rgba(12,13,16,0.34)", "stroke-width": "1.4" });
+      add("polygon", { points: "50,5 73,47 50,76 27,47", fill: "#e6c67e", stroke: "rgba(12,13,16,0.42)", "stroke-width": "1.6" });
+      const fs = sides === 100 ? 17 : 22;
+      addNum(50, 45, val, fs, { underline: true });
+      addNum(26, 36, nb[0], 9.5, { opacity: 0.54, transform: "rotate(-28 26 36)" });
+      addNum(74, 36, nb[1], 9.5, { opacity: 0.54, transform: "rotate(28 74 36)" });
+      addNum(28, 67, nb[2], 9.5, { opacity: 0.5, transform: "rotate(22 28 67)" });
+      addNum(72, 67, nb[3], 9.5, { opacity: 0.5, transform: "rotate(-22 72 67)" });
     } else if (sides === 12) {
-      add("polygon", { points: "50,4 82,16 96,48 82,82 50,96 18,82 4,48 18,16", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.4" });
-      add("polygon", { points: "50,20 76,38 66,70 34,70 24,38", fill: "#e0be74", opacity: "0.55", stroke: "rgba(12,13,16,0.38)", "stroke-width": "1.7" });
+      // d12 십이면체: 정면 정오각형 + 둘러싼 5개 인접 오각형 면 숫자
+      add("polygon", { points: "50,4 78,13 95,37 95,63 78,87 50,96 22,87 5,63 5,37 22,13", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.2", "stroke-linejoin": "round" });
+      add("polygon", { points: "50,4 78,13 76,41 50,22", fill: "#d9b76a", stroke: "rgba(12,13,16,0.32)", "stroke-width": "1.3" });
+      add("polygon", { points: "50,4 50,22 24,41 22,13", fill: "#e0be72", stroke: "rgba(12,13,16,0.32)", "stroke-width": "1.3" });
+      add("polygon", { points: "95,37 95,63 78,87 66,72 76,41", fill: "#a88338", stroke: "rgba(12,13,16,0.32)", "stroke-width": "1.3" });
+      add("polygon", { points: "5,37 24,41 34,72 22,87 5,63", fill: "#c19a4b", stroke: "rgba(12,13,16,0.32)", "stroke-width": "1.3" });
+      add("polygon", { points: "34,72 66,72 78,87 50,96 22,87", fill: "#96722c", stroke: "rgba(12,13,16,0.32)", "stroke-width": "1.3" });
+      add("polygon", { points: "50,22 76,41 66,72 34,72 24,41", fill: "#e7c780", stroke: "rgba(12,13,16,0.44)", "stroke-width": "1.7" });
+      addNum(50, 50, val, 23, { underline: true });
+      addNum(34, 21, nb[0], 9.5, { opacity: 0.54, transform: "rotate(-26 34 21)" });
+      addNum(66, 21, nb[1], 9.5, { opacity: 0.54, transform: "rotate(26 66 21)" });
+      addNum(15, 57, nb[2], 9.5, { opacity: 0.52, transform: "rotate(-62 15 57)" });
+      addNum(85, 57, nb[3], 9.5, { opacity: 0.52, transform: "rotate(62 85 57)" });
+      addNum(50, 84, nb[4], 9.5, { opacity: 0.52 });
     } else {
-      // 정20면체 (Icosahedron d20)
-      add("polygon", { points: "50,4 91,27 91,73 50,96 9,73 9,27", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.4" });
-      add("polygon", { points: "50,18 80,70 20,70", fill: "#e0be74", opacity: "0.62", stroke: "rgba(12,13,16,0.42)", "stroke-width": "1.7" });
-      add("polyline", { points: "50,4 50,18 9,27 20,70 9,73", fill: "none", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.5" });
-      add("polyline", { points: "50,18 91,27 80,70 91,73", fill: "none", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.5" });
-      add("polyline", { points: "20,70 50,96 80,70", fill: "none", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.5" });
+      // d20 정20면체: 정면 정삼각형 + 인접 3개 삼각형(실제 d20 인접 번호) + 입체 음영
+      add("polygon", { points: "50,4 91,27 91,73 50,96 9,73 9,27", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.2", "stroke-linejoin": "round" });
+      add("polygon", { points: "50,4 50,18 9,27", fill: "#e2c177", stroke: "rgba(12,13,16,0.32)", "stroke-width": "1.3" });
+      add("polygon", { points: "50,4 91,27 50,18", fill: "#d0ab5d", stroke: "rgba(12,13,16,0.32)", "stroke-width": "1.3" });
+      add("polygon", { points: "50,18 20,69 9,27", fill: "#d6b264", stroke: "rgba(12,13,16,0.36)", "stroke-width": "1.4" });
+      add("polygon", { points: "50,18 91,27 80,69", fill: "#b38d3f", stroke: "rgba(12,13,16,0.36)", "stroke-width": "1.4" });
+      add("polygon", { points: "9,27 20,69 9,73", fill: "#be9849", stroke: "rgba(12,13,16,0.32)", "stroke-width": "1.3" });
+      add("polygon", { points: "91,27 91,73 80,69", fill: "#9e7a31", stroke: "rgba(12,13,16,0.32)", "stroke-width": "1.3" });
+      add("polygon", { points: "9,73 20,69 50,96", fill: "#aa8439", stroke: "rgba(12,13,16,0.32)", "stroke-width": "1.3" });
+      add("polygon", { points: "91,73 50,96 80,69", fill: "#8f6c28", stroke: "rgba(12,13,16,0.32)", "stroke-width": "1.3" });
+      add("polygon", { points: "20,69 80,69 50,96", fill: "#a27d34", stroke: "rgba(12,13,16,0.36)", "stroke-width": "1.4" });
+      add("polygon", { points: "50,18 80,69 20,69", fill: "#e8c881", stroke: "rgba(12,13,16,0.45)", "stroke-width": "1.7" });
+      addNum(50, 52, val, 21.5, { underline: true });
+      addNum(26, 40, nb[0], 10.5, { opacity: 0.58, transform: "rotate(-32 26 40)" });
+      addNum(74, 40, nb[1], 10.5, { opacity: 0.58, transform: "rotate(32 74 40)" });
+      addNum(50, 80, nb[2], 10.5, { opacity: 0.56, transform: "rotate(180 50 80)" });
     }
     return svg;
   }
@@ -292,37 +401,72 @@
   function playSharedDiceMotion(who, label, sides, finalVal, outcomeText, tone = "normal") {
     return new Promise((resolve) => {
       sharedDiceSvg.textContent = "";
-      sharedDiceSvg.appendChild(buildPolyDieSvg(sides));
+      sharedDiceCube.hidden = true;
       sharedDiceVisual.dataset.sides = String(sides);
       sharedDiceWho.textContent = `${who} · ${label}`;
       sharedDiceResult.textContent = "주사위 굴리는 중...";
       sharedDiceCard.className = "dice-stage-card";
-      sharedDiceVisual.classList.remove("is-landed");
-      sharedDiceVisual.classList.add("is-rolling");
+      sharedDiceVisual.classList.remove("is-landed", "is-rolling", "is-cube-3d");
       sharedDiceOverlay.classList.add("is-active");
 
       if (window.TaleMoaSFX && window.TaleMoaSFX.playDiceRoll) {
         window.TaleMoaSFX.playDiceRoll(tone);
       }
 
-      let t = 0;
-      const iv = setInterval(() => {
-        sharedDiceCube.textContent = String(rollDie(sides));
-        t += 1;
-        if (t >= 9) {
-          clearInterval(iv);
+      // d6는 진짜 6면 3D 정육면체 큐브가 실제로 굴러 목표 면에 착지!
+      if (sides === 6) {
+        sharedDiceVisual.classList.add("is-cube-3d");
+        const { tilt, cube } = build3dCubeD6();
+        sharedDiceSvg.appendChild(tilt);
+        const faceIdx = Math.max(1, Math.min(6, Number(finalVal) || 1));
+        const target = D6_FACE_ROT[faceIdx] || { x: 0, y: 0 };
+        const startX = target.x + 720 + (Math.random() > 0.5 ? 115 : -115);
+        const startY = target.y + 720 + (Math.random() > 0.5 ? 140 : -140);
+        cube.style.transition = "none";
+        cube.style.transform = `rotateX(${startX}deg) rotateY(${startY}deg)`;
+        void cube.offsetWidth; // reflow 강제 후 실제 3D 회전 시작
+        sharedDiceVisual.classList.add("is-rolling");
+        cube.style.transition = "transform 0.66s cubic-bezier(0.16, 0.88, 0.24, 1.03)";
+        cube.style.transform = `rotateX(${target.x}deg) rotateY(${target.y}deg)`;
+
+        setTimeout(() => {
           sharedDiceVisual.classList.remove("is-rolling");
           sharedDiceVisual.classList.add("is-landed");
-          sharedDiceCube.textContent = String(finalVal);
           sharedDiceResult.textContent = outcomeText;
           if (tone === "crit") sharedDiceCard.classList.add("is-crit");
           if (tone === "fail") sharedDiceCard.classList.add("is-fail");
           setTimeout(() => {
             sharedDiceOverlay.classList.remove("is-active");
             resolve();
-          }, 850);
+          }, 860);
+        }, 680);
+        return;
+      }
+
+      // d4 · d8 · d10 · d12 · d20 · d100: 정면 + 인접면 숫자 모두 회전 갱신 후 착지
+      sharedDiceSvg.appendChild(buildPolyDieSvg(sides, rollDie(sides)));
+      sharedDiceVisual.classList.add("is-rolling");
+
+      let t = 0;
+      const iv = setInterval(() => {
+        t += 1;
+        sharedDiceSvg.textContent = "";
+        if (t >= 9) {
+          clearInterval(iv);
+          sharedDiceSvg.appendChild(buildPolyDieSvg(sides, finalVal));
+          sharedDiceVisual.classList.remove("is-rolling");
+          sharedDiceVisual.classList.add("is-landed");
+          sharedDiceResult.textContent = outcomeText;
+          if (tone === "crit") sharedDiceCard.classList.add("is-crit");
+          if (tone === "fail") sharedDiceCard.classList.add("is-fail");
+          setTimeout(() => {
+            sharedDiceOverlay.classList.remove("is-active");
+            resolve();
+          }, 860);
+        } else {
+          sharedDiceSvg.appendChild(buildPolyDieSvg(sides, rollDie(sides)));
         }
-      }, 62);
+      }, 65);
     });
   }
 
