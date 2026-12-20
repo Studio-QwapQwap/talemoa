@@ -20,6 +20,7 @@
   let activeRoom = null; // { code, role, nickname, mode, character, tab }
   let soundEnabled = true;
   let timerInterval = null;
+  let heartbeatInterval = null;
   let timerSeconds = 0;
 
   // Lobby DOM
@@ -252,6 +253,31 @@
     if (bcChannel) bcChannel.postMessage({ type: "sync", code });
   }
 
+  function pruneStaleLocalRooms() {
+    const rooms = readLocalRooms();
+    const now = Date.now();
+    let changed = false;
+    Object.keys(rooms).forEach((code) => {
+      const rm = rooms[code];
+      if (!rm || !Array.isArray(rm.players)) {
+        delete rooms[code];
+        changed = true;
+        return;
+      }
+      const alive = rm.players.filter((p) => !p.lastSeen || (now - p.lastSeen) < 35000);
+      if (alive.length !== rm.players.length) {
+        rm.players = alive;
+        changed = true;
+      }
+      if (rm.players.length === 0) {
+        delete rooms[code];
+        changed = true;
+      }
+    });
+    if (changed) writeLocalRooms(rooms);
+    return rooms;
+  }
+
   async function renderOpenRoomsList() {
     openRoomsList.textContent = "";
     let list = [];
@@ -259,7 +285,7 @@
       const { data } = await supabaseClient.from("play_rooms").select("*").order("created_at", { ascending: false }).limit(8);
       list = (data || []).map((r) => ({ code: r.room_code, title: r.scenario_title, type: r.scenario_type, host: r.host_name }));
     } else {
-      const rooms = readLocalRooms();
+      const rooms = pruneStaleLocalRooms();
       list = Object.values(rooms).map((rm) => ({
         code: rm.room.room_code,
         title: rm.room.scenario_title,
@@ -459,6 +485,58 @@
       bcChannel = null;
     }
     clearInterval(timerInterval);
+    clearInterval(heartbeatInterval);
+  }
+
+  function touchLocalHeartbeat() {
+    if (!activeRoom || activeRoom.mode !== "local") return;
+    const rooms = readLocalRooms();
+    const rm = rooms[activeRoom.code];
+    if (!rm) return;
+    const me = rm.players.find((p) => p.client_id === clientId);
+    if (me) {
+      me.lastSeen = Date.now();
+      writeLocalRooms(rooms);
+    }
+  }
+
+  async function leaveActiveRoom(isUnloading = false) {
+    if (!activeRoom) return;
+    const { code, mode, nickname } = activeRoom;
+    cleanupSubscriptions();
+    activeRoom = null;
+
+    if (mode === "supabase" && supabaseClient) {
+      if (!isUnloading) {
+        await supabaseClient.from("room_players").delete().eq("room_code", code).eq("client_id", clientId);
+        const { data: rem } = await supabaseClient.from("room_players").select("id").eq("room_code", code);
+        if (!rem || rem.length === 0) {
+          await supabaseClient.from("play_rooms").delete().eq("room_code", code);
+        }
+      }
+    } else {
+      const rooms = readLocalRooms();
+      const rm = rooms[code];
+      if (rm) {
+        rm.players = (rm.players || []).filter((p) => p.client_id !== clientId);
+        if (rm.players.length === 0) {
+          delete rooms[code];
+        } else {
+          rm.messages.push({ id: Date.now(), sender_name: "시스템", sender_role: "SYSTEM", kind: "chat", content: `${nickname}님이 방을 나갔습니다.` });
+        }
+        writeLocalRooms(rooms);
+        if (typeof BroadcastChannel !== "undefined") {
+          const tmp = new BroadcastChannel("talemoa-vtt-rooms");
+          tmp.postMessage({ type: "sync", code });
+          tmp.close();
+        }
+      }
+    }
+
+    if (!isUnloading) {
+      vttOverlay.hidden = true;
+      document.body.style.overflow = "";
+    }
   }
 
   async function launchVttRoom(code, role, nickname, mode) {
@@ -493,6 +571,8 @@
       bcChannel.onmessage = (ev) => {
         if (ev.data && ev.data.code === code) refreshVttRoom();
       };
+      touchLocalHeartbeat();
+      heartbeatInterval = setInterval(touchLocalHeartbeat, 10000);
     }
 
     await refreshVttRoom();
@@ -578,7 +658,7 @@
       const rooms = readLocalRooms();
       rooms[code] = {
         room: roomObj,
-        players: [{ client_id: clientId, nickname: nick, role, character_json: null }],
+        players: [{ client_id: clientId, nickname: nick, role, character_json: null, lastSeen: Date.now() }],
         messages: [{ id: Date.now(), sender_name: "시스템", sender_role: "SYSTEM", kind: "chat", content: `${nick}님이 [${selectedScenario.title}] 실시간 방(${code})을 열었습니다. 다른 탭에서 열린 방 목록을 클릭해 바로 입장해 보세요!` }]
       };
       writeLocalRooms(rooms);
@@ -616,8 +696,9 @@
       if (existing) {
         existing.nickname = nick;
         existing.role = role;
+        existing.lastSeen = Date.now();
       } else {
-        rm.players.push({ client_id: clientId, nickname: nick, role, character_json: null });
+        rm.players.push({ client_id: clientId, nickname: nick, role, character_json: null, lastSeen: Date.now() });
       }
       writeLocalRooms(rooms);
       broadcastLocal(code);
@@ -818,11 +899,11 @@
   });
 
   vttExitBtn.addEventListener("click", () => {
-    cleanupSubscriptions();
-    activeRoom = null;
-    vttOverlay.hidden = true;
-    document.body.style.overflow = "";
+    leaveActiveRoom(false);
   });
+
+  window.addEventListener("pagehide", () => leaveActiveRoom(true));
+  window.addEventListener("beforeunload", () => leaveActiveRoom(true));
 
   saveSbCfgBtn.addEventListener("click", async () => {
     const url = sbUrlInput.value.trim();
