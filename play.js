@@ -176,6 +176,8 @@
   const sharedDiceOverlay = document.getElementById("sharedDiceOverlay");
   const sharedDiceCard = document.getElementById("sharedDiceCard");
   const sharedDiceWho = document.getElementById("sharedDiceWho");
+  const sharedDiceVisual = document.getElementById("sharedDiceVisual");
+  const sharedDiceSvg = document.getElementById("sharedDiceSvg");
   const sharedDiceCube = document.getElementById("sharedDiceCube");
   const sharedDiceResult = document.getElementById("sharedDiceResult");
 
@@ -243,26 +245,73 @@
     toastTimer = setTimeout(() => playToast.classList.remove("is-show"), 2200);
   }
 
-  // ---- Shared 3D Dice Animation (plays for ALL participants!) ----
+  // 진짜 다면체 주사위 SVG 생성기 (d4 삼각뿔 · d6 정육면체 · d8 팔면체 · d10/d100 십면체 · d12 십이면체 · d20 정20면체)
+  function buildPolyDieSvg(sides) {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    const add = (tag, attrs) => {
+      const node = document.createElementNS(svgNS, tag);
+      Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+      svg.appendChild(node);
+    };
+
+    if (sides === 4) {
+      add("polygon", { points: "50,6 94,88 6,88", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.4" });
+      add("polyline", { points: "50,6 50,58 94,88", fill: "none", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.8" });
+      add("line", { x1: "50", y1: "58", x2: "6", y2: "88", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.8" });
+    } else if (sides === 6) {
+      // 입체 정육면체(등각 3D 큐브)
+      add("polygon", { points: "50,6 90,28 90,72 50,94 10,72 10,28", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.4" });
+      add("polygon", { points: "50,6 90,28 50,50 10,28", fill: "#e0be74", opacity: "0.75" });
+      add("polygon", { points: "50,50 90,28 90,72 50,94", fill: "#9e7b34", opacity: "0.55" });
+      add("polyline", { points: "10,28 50,50 90,28", fill: "none", stroke: "rgba(12,13,16,0.38)", "stroke-width": "1.8" });
+      add("line", { x1: "50", y1: "50", x2: "50", y2: "94", stroke: "rgba(12,13,16,0.38)", "stroke-width": "1.8" });
+    } else if (sides === 8) {
+      add("polygon", { points: "50,4 94,50 50,96 6,50", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.4" });
+      add("polygon", { points: "50,18 80,50 50,82 20,50", fill: "#e0be74", opacity: "0.45", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.6" });
+    } else if (sides === 10 || sides === 100) {
+      add("polygon", { points: "50,5 92,42 74,88 50,96 26,88 8,42", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.4" });
+      add("polyline", { points: "50,5 50,64 92,42", fill: "none", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.6" });
+      add("polyline", { points: "8,42 50,64 50,96", fill: "none", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.6" });
+    } else if (sides === 12) {
+      add("polygon", { points: "50,4 82,16 96,48 82,82 50,96 18,82 4,48 18,16", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.4" });
+      add("polygon", { points: "50,20 76,38 66,70 34,70 24,38", fill: "#e0be74", opacity: "0.55", stroke: "rgba(12,13,16,0.38)", "stroke-width": "1.7" });
+    } else {
+      // 정20면체 (Icosahedron d20)
+      add("polygon", { points: "50,4 91,27 91,73 50,96 9,73 9,27", fill: "#c8a252", stroke: "#f2efe9", "stroke-width": "2.4" });
+      add("polygon", { points: "50,18 80,70 20,70", fill: "#e0be74", opacity: "0.62", stroke: "rgba(12,13,16,0.42)", "stroke-width": "1.7" });
+      add("polyline", { points: "50,4 50,18 9,27 20,70 9,73", fill: "none", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.5" });
+      add("polyline", { points: "50,18 91,27 80,70 91,73", fill: "none", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.5" });
+      add("polyline", { points: "20,70 50,96 80,70", fill: "none", stroke: "rgba(12,13,16,0.35)", "stroke-width": "1.5" });
+    }
+    return svg;
+  }
+
+  // ---- Shared 3D Polyhedral Dice Animation + Wooden Dice Roll SFX ----
   function playSharedDiceMotion(who, label, sides, finalVal, outcomeText, tone = "normal") {
     return new Promise((resolve) => {
+      sharedDiceSvg.textContent = "";
+      sharedDiceSvg.appendChild(buildPolyDieSvg(sides));
       sharedDiceWho.textContent = `${who} · ${label}`;
       sharedDiceResult.textContent = "주사위 굴리는 중...";
       sharedDiceCard.className = "dice-stage-card";
-      sharedDiceCube.classList.add("is-rolling");
+      sharedDiceVisual.classList.remove("is-landed");
+      sharedDiceVisual.classList.add("is-rolling");
       sharedDiceOverlay.classList.add("is-active");
-      if (window.TaleMoaSFX) {
-        if (tone === "crit") window.TaleMoaSFX.playChime();
-        else if (tone === "fail") window.TaleMoaSFX.playWarn();
-        else window.TaleMoaSFX.playClick();
+
+      if (window.TaleMoaSFX && window.TaleMoaSFX.playDiceRoll) {
+        window.TaleMoaSFX.playDiceRoll(tone);
       }
+
       let t = 0;
       const iv = setInterval(() => {
         sharedDiceCube.textContent = String(rollDie(sides));
         t += 1;
-        if (t >= 8) {
+        if (t >= 9) {
           clearInterval(iv);
-          sharedDiceCube.classList.remove("is-rolling");
+          sharedDiceVisual.classList.remove("is-rolling");
+          sharedDiceVisual.classList.add("is-landed");
           sharedDiceCube.textContent = String(finalVal);
           sharedDiceResult.textContent = outcomeText;
           if (tone === "crit") sharedDiceCard.classList.add("is-crit");
@@ -270,9 +319,9 @@
           setTimeout(() => {
             sharedDiceOverlay.classList.remove("is-active");
             resolve();
-          }, 950);
+          }, 850);
         }
-      }, 65);
+      }, 62);
     });
   }
 
@@ -373,48 +422,72 @@
     entryStartSoloBtn.textContent = ok ? "이 캐릭터로 테이블 입장" : "4개 주사위를 모두 굴려주세요";
   }
 
-  function rollSoloGender() {
+  async function rollSoloGender(animate = true) {
     const d = rollDie(6);
-    draftChar.gender = d <= 3 ? "남성" : "여성";
+    const g = d <= 3 ? "남성" : "여성";
+    if (animate) await playSharedDiceMotion("캐릭터 생성", "성별 (1d6)", 6, d, `GM 선언: ${g}`);
+    draftChar.gender = g;
     entryGenderVal.textContent = `[1d6=${d}] → ${draftChar.gender}`;
     updateSoloStartBtn();
   }
-  function rollSoloJob() {
+  async function rollSoloJob(animate = true) {
     const tbl = getGenreTables(currentScenario.genre);
     const d = rollDie(6);
-    draftChar.job = tbl.jobs[d - 1];
+    const j = tbl.jobs[d - 1];
+    if (animate) await playSharedDiceMotion("캐릭터 생성", `${tbl.jobKind} (1d6)`, 6, d, `GM 선언: ${j}`);
+    draftChar.job = j;
     entryJobVal.textContent = `[1d6=${d}] → ${draftChar.job}`;
     updateSoloStartBtn();
   }
-  function rollSoloTrait() {
+  async function rollSoloTrait(animate = true) {
     const tbl = getGenreTables(currentScenario.genre);
     const d = rollDie(6);
-    draftChar.trait = tbl.traits[d - 1];
+    const tr = tbl.traits[d - 1];
+    if (animate) await playSharedDiceMotion("캐릭터 생성", "보유 특기 (1d6)", 6, d, `GM 선언: ${tr}`);
+    draftChar.trait = tr;
     entryTraitVal.textContent = `[1d6=${d}] → ${draftChar.trait}`;
     updateSoloStartBtn();
   }
-  function rollSoloStats() {
+  async function rollSoloStats(animate = true) {
     const tbl = getGenreTables(currentScenario.genre);
+    const rolled = tbl.stats.map((st) => {
+      const val = rollDie(20);
+      return { ...st, val, mod: Math.floor((val - 10) / 2) };
+    });
+    const best = rolled.reduce((a, b) => (b.val > a.val ? b : a), rolled[0]);
+    if (animate) {
+      await playSharedDiceMotion(
+        "캐릭터 생성",
+        "능력치 4종 (1d20 × 4)",
+        20,
+        best.val,
+        rolled.map((r) => `${r.label.split("(")[0]} ${r.val}`).join(" · "),
+        best.val >= 18 ? "crit" : "normal"
+      );
+    }
     draftChar.stats = {};
     entryStatsGrid.textContent = "";
-    tbl.stats.forEach((st) => {
-      const val = rollDie(20);
-      const mod = Math.floor((val - 10) / 2);
-      draftChar.stats[st.key] = { label: st.label, val, mod };
+    rolled.forEach((r) => {
+      draftChar.stats[r.key] = { label: r.label, val: r.val, mod: r.mod };
       const c = el("div", "rolled-stat-card");
-      c.appendChild(el("span", "rs-name", st.label));
-      c.appendChild(el("span", "rs-val", String(val)));
-      c.appendChild(el("span", "rs-mod", `보정 ${fmtMod(mod)}`));
+      c.appendChild(el("span", "rs-name", r.label));
+      c.appendChild(el("span", "rs-val", String(r.val)));
+      c.appendChild(el("span", "rs-mod", `보정 ${fmtMod(r.mod)}`));
       entryStatsGrid.appendChild(c);
     });
     updateSoloStartBtn();
   }
 
-  entryRollGenderBtn.addEventListener("click", rollSoloGender);
-  entryRollJobBtn.addEventListener("click", rollSoloJob);
-  entryRollTraitBtn.addEventListener("click", rollSoloTrait);
-  entryRollStatsBtn.addEventListener("click", rollSoloStats);
-  entryRollAllBtn.addEventListener("click", () => { rollSoloGender(); rollSoloJob(); rollSoloTrait(); rollSoloStats(); });
+  entryRollGenderBtn.addEventListener("click", () => rollSoloGender(true));
+  entryRollJobBtn.addEventListener("click", () => rollSoloJob(true));
+  entryRollTraitBtn.addEventListener("click", () => rollSoloTrait(true));
+  entryRollStatsBtn.addEventListener("click", () => rollSoloStats(true));
+  entryRollAllBtn.addEventListener("click", async () => {
+    await rollSoloGender(false);
+    await rollSoloJob(false);
+    await rollSoloTrait(false);
+    await rollSoloStats(true);
+  });
 
   // ---- Start Tabletop Workspace ----
   function enterTabletop(sess) {

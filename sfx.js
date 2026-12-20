@@ -108,10 +108,57 @@ window.TaleMoaSFX = (function () {
     }
   });
 
+  function playDiceRoll(tone = "normal") {
+    const c = ensureCtx();
+    if (!c) return;
+    // 나무 테이블 위에서 주사위가 도르륵 구르며 감속해 멈추는 7연타 합성음
+    const clacks = [0.0, 0.065, 0.135, 0.215, 0.305, 0.415, 0.535];
+    clacks.forEach((offset, idx) => {
+      const t = c.currentTime + offset;
+      // 1) 짧은 노이즈 버스트(플라스틱/레진 주사위 마찰음)
+      const len = Math.floor(c.sampleRate * 0.025);
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+      }
+      const nSrc = c.createBufferSource();
+      nSrc.buffer = buf;
+      const filt = c.createBiquadFilter();
+      filt.type = "bandpass";
+      filt.frequency.value = 1100 + (idx % 3) * 320 + Math.random() * 180;
+      filt.Q.value = 2.6;
+      const ng = c.createGain();
+      ng.gain.setValueAtTime(0.18 - idx * 0.015, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.028);
+      nSrc.connect(filt); filt.connect(ng); ng.connect(c.destination);
+      nSrc.start(t);
+
+      // 2) 나무 테이블 공명 톡톡음
+      const osc = c.createOscillator();
+      const og = c.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(220 + (idx % 4) * 55, t);
+      osc.frequency.exponentialRampToValueAtTime(110, t + 0.032);
+      og.gain.setValueAtTime(0.12 - idx * 0.01, t);
+      og.gain.exponentialRampToValueAtTime(0.001, t + 0.036);
+      osc.connect(og); og.connect(c.destination);
+      osc.start(t); osc.stop(t + 0.04);
+    });
+
+    // 착지 후 결과음 (대성공 화음 / 실패 저음)
+    if (tone === "crit") {
+      setTimeout(playChime, 560);
+    } else if (tone === "fail") {
+      setTimeout(playWarn, 560);
+    }
+  }
+
   return {
     playClick,
     playChime,
     playWarn,
+    playDiceRoll,
     toggleRain,
     setEnabled(val) {
       enabled = Boolean(val);

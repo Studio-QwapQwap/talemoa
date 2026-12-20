@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="./style.css?v=5.1" />
-  <link rel="stylesheet" href="./play.css?v=5.1" />
+  <link rel="stylesheet" href="./style.css?v=5.2" />
+  <link rel="stylesheet" href="./play.css?v=5.2" />
 </head>
 <body class="play-body">
   <a href="#stageMain" class="skip-link">세션 무대 바로가기</a>
@@ -156,15 +156,6 @@
           <!-- 추천 행동 선택 (솔로 모드) 또는 GM 판정 요청 배너 (멀티 모드) -->
           <div id="stageActionArea" class="stage-action-area"></div>
         </div>
-
-        <!-- 전원 공유 3D 주사위 굴림 연출 오버레이 -->
-        <div id="sharedDiceOverlay" class="dice-stage-overlay" aria-live="assertive">
-          <div id="sharedDiceCard" class="dice-stage-card">
-            <span id="sharedDiceWho" class="dice-who">탐험가 · 1d20 관찰</span>
-            <div id="sharedDiceCube" class="dice-cube">20</div>
-            <span id="sharedDiceResult" class="dice-result">굴리는 중...</span>
-          </div>
-        </div>
       </section>
 
       <!-- 오른쪽: 실시간 대화, 1:1 밀담, 행동 선언, 판정 결과 -->
@@ -281,11 +272,23 @@
     </aside>
   </main>
 
+  <!-- 전역 다면체 주사위 굴림 연출 오버레이 (캐릭터 생성 & 세션 무대 모두 동작) -->
+  <div id="sharedDiceOverlay" class="dice-stage-overlay" aria-live="assertive">
+    <div id="sharedDiceCard" class="dice-stage-card">
+      <span id="sharedDiceWho" class="dice-who">1d20</span>
+      <div id="sharedDiceVisual" class="dice-poly-wrap">
+        <div id="sharedDiceSvg" class="dice-svg-layer" aria-hidden="true"></div>
+        <span id="sharedDiceCube" class="dice-num-layer">20</span>
+      </div>
+      <span id="sharedDiceResult" class="dice-result">주사위 굴리는 중...</span>
+    </div>
+  </div>
+
   <div id="playToast" class="vtt-toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./sfx.js?v=5.0"></script>
-  <script src="./stories.js?v=5.0"></script>
-  <script src="./play.js?v=5.0"></script>
+  <script src="./sfx.js?v=5.2"></script>
+  <script src="./stories.js?v=5.2"></script>
+  <script src="./play.js?v=5.2"></script>
 </body>
 </html>
