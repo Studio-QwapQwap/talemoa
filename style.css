@@ -827,6 +827,7 @@ article.card h3 {
   border-radius: var(--radius-md);
   background: var(--bg-surface);
 }
+.empty-state.visible,
 .empty-state.is-visible {
   display: block;
 }
@@ -952,8 +953,11 @@ dialog.dialog-play {
   margin-bottom: 12px;
   border: 1px solid var(--line);
 }
+.banner.visible,
 .banner.is-visible { display: block; }
+.banner.error,
 .banner.is-error { background: var(--danger-bg); border-color: rgba(248, 113, 113, 0.45); color: var(--danger); }
+.banner.ok,
 .banner.is-ok { background: var(--ok-bg); border-color: rgba(74, 222, 128, 0.4); color: var(--ok); }
 
 .action-bar {
