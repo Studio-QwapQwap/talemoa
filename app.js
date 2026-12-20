@@ -1013,11 +1013,19 @@ const APP_ID = "talemoa-scenarios";
       } else if (hasSave) {
         badgeRow.appendChild(el("span", "badge badge-resume", "진행 중"));
       }
-      const playBtn = el("button", "btn-play", hasSave ? "▶ 이어하기" : "▶ 플레이");
+      const playBtn = el("button", "btn-play", hasSave ? "▶ 이어하기" : "▶ 솔로");
       playBtn.type = "button";
-      playBtn.setAttribute("aria-label", `${item.title} 플레이 시작`);
+      playBtn.setAttribute("aria-label", `${item.title} 솔로 플레이 시작`);
       playBtn.addEventListener("click", () => openPlaySession(item, playBtn));
       actions.appendChild(playBtn);
+
+      const roomBtn = el("button", "btn btn-sm", "👥 방");
+      roomBtn.type = "button";
+      roomBtn.setAttribute("aria-label", `${item.title} 실시간 파티 방 열기`);
+      roomBtn.addEventListener("click", () => {
+        if (window.openTaleMoaRoomModal) window.openTaleMoaRoomModal(item);
+      });
+      actions.appendChild(roomBtn);
 
       footer.appendChild(actions);
       card.appendChild(footer);
@@ -2031,6 +2039,23 @@ ${s.bp.truth}
       detailDialog.close();
       openPlaySession(itemToPlay, lastDetailTrigger);
     });
+
+    const detailRoomBtn = document.getElementById("detailRoomBtn");
+    if (detailRoomBtn) {
+      detailRoomBtn.addEventListener("click", () => {
+        if (!currentDetailItem) return;
+        const itemToRoom = currentDetailItem;
+        detailDialog.close();
+        if (window.openTaleMoaRoomModal) window.openTaleMoaRoomModal(itemToRoom);
+      });
+    }
+
+    const openRoomJoinBtn = document.getElementById("openRoomJoinBtn");
+    if (openRoomJoinBtn) {
+      openRoomJoinBtn.addEventListener("click", () => {
+        if (window.openTaleMoaRoomModal) window.openTaleMoaRoomModal(scenarios[scenarios.length - 1] || scenarios[0]);
+      });
+    }
 
     playActionForm.addEventListener("submit", (e) => {
       e.preventDefault();
