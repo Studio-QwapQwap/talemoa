@@ -985,9 +985,16 @@ const APP_ID = "talemoa-scenarios";
       detailBtn.addEventListener("click", () => openDetail(item, detailBtn));
       actions.appendChild(detailBtn);
 
-      const playBtn = el("button", "btn-play", "▶ 플레이");
+      const hasSave = hasPlaySave(item.id);
+      const endingRec = getEndingRecord(item.id);
+      if (endingRec) {
+        badgeRow.appendChild(el("span", "badge badge-clear", `✓ ${endingRec.label}`));
+      } else if (hasSave) {
+        badgeRow.appendChild(el("span", "badge badge-resume", "진행 중"));
+      }
+      const playBtn = el("button", "btn-play", hasSave ? "▶ 이어하기" : "▶ 플레이");
       playBtn.type = "button";
-      playBtn.setAttribute("aria-label", `${item.title} 자체 GM 플레이 체험`);
+      playBtn.setAttribute("aria-label", `${item.title} 플레이 시작`);
       playBtn.addEventListener("click", () => openPlaySession(item, playBtn));
       actions.appendChild(playBtn);
 
@@ -1305,11 +1312,17 @@ const APP_ID = "talemoa-scenarios";
     bindBackdropClose(detailDialog);
 
     // =========================================================================
-    // Week 5.1: 브라우저 자체 규칙 기반 로컬 GM 진행 엔진 (외부 LLM·API 키 미사용)
+    // 테모아 v1.0: 12편 전용 스토리 · 역할 스탯 · 인벤토리 · 자동 이어하기 · 엔딩 도감
     // =========================================================================
+    const PLAY_SAVE_KEY = "talemoa:play-saves:v1";
+    const ENDING_SAVE_KEY = "talemoa:play-endings:v1";
+
+    const endingProgressPill = document.getElementById("endingProgressPill");
     const detailPlayBtn = document.getElementById("detailPlayBtn");
     const playDialog = document.getElementById("playDialog");
     const playDialogTitle = document.getElementById("playDialogTitle");
+    const playRolePicker = document.getElementById("playRolePicker");
+    const playRoleCards = document.getElementById("playRoleCards");
     const playStageText = document.getElementById("playStageText");
     const playVitalLabel = document.getElementById("playVitalLabel");
     const playVitalText = document.getElementById("playVitalText");
@@ -1327,149 +1340,147 @@ const APP_ID = "talemoa-scenarios";
     let lastPlayTrigger = null;
     let playSession = null;
 
-    const HANDCRAFTED_STORIES = {
-      "sc-01": {
-        mode: "TRPG",
-        intro: "안개가 자욱한 루멘포드 해안. 30년 만에 불이 꺼진 별빛 등대 문 앞에 섰습니다. 바닷바람 사이로 낡은 종소리가 울립니다.",
-        scenes: [
-          {
-            name: "1층 등대지기 숙소",
-            desc: "책상 위에는 펼쳐진 항해 일지가 놓여 있고, 벽면 열쇠고리 하나가 비어 있습니다.",
-            clue: "찢겨 나간 항해 일지 (3월 14일 밤 정전 기록)",
-            choices: [
-              "책상 위의 항해 일지를 자세히 조사한다",
-              "항구 주민에게 등대지기의 마지막 행적을 묻는다",
-              "나선 계단을 따라 2층 기계실로 올라간다"
-            ]
-          },
-          {
-            name: "2층 태엽 기계실",
-            desc: "거대한 렌즈 회전 장치가 멈춰 있고, 톱니바퀴 사이에 은빛 회중시계가 끼어 있습니다.",
-            clue: "등대지기의 은빛 회중시계 (02:15 정지)",
-            choices: [
-              "톱니바퀴 사이의 회중시계를 조심스럽게 꺼낸다",
-              "기계실 배전판과 비상 레버를 점검한다",
-              "등대 꼭대기 발광실로 올라간다"
-            ]
-          },
-          {
-            name: "3층 등대 발광실 (클라이맥스)",
-            desc: "꺼진 거울 렌즈 앞에 밀수꾼이 남긴 신호등과 잠긴 연료 밸브가 보입니다. 폭풍 속 배가 암초로 향하고 있습니다!",
-            clue: "밀수 신호등 암호표 (해안 경비대 우회 경로)",
-            choices: [
-              "연료 밸브를 열어 별빛 등대를 다시 점화한다",
-              "확보한 단서로 마을 경비대에 진실을 알린다",
-              "발광실 구석에 숨겨진 암호표를 조사한다"
-            ]
-          }
-        ],
-        endingGood: "등대의 황금빛 불빛이 안개를 가르며 되살아났습니다! 항구의 배들이 안전하게 귀항했고, 확보한 단서로 등대지기의 결백도 증명되었습니다. [완벽한 해결]",
-        endingNormal: "우여곡절 끝에 비상 등불을 켜 항로를 되찾았습니다. 일부 의문은 남았지만 루멘포드 마을은 무사히 밤을 넘겼습니다. [무사 귀환]"
-      },
-      "sc-02": {
-        mode: "MM",
-        role: "초대받은 고서 감정사 (비밀 목표: 진범을 지목하고 누명을 벗기)",
-        intro: "폭우로 다리가 끊긴 외딴 산장. 붉은 서재에서 고서 수집가가 쓰러진 채 발견되었습니다. 용의자는 집사, 조카, 고서 상인 3명입니다.",
-        clues: [
-          "서재 문고리의 진흙 자국 (정원 출입 흔적)",
-          "찢어진 경매 계약서 (조카의 막대한 채무 기록)",
-          "벽난로 옆 미완성 영수증 (고서 상인의 위작 거래)"
-        ],
-        suspects: [
-          { name: "집사", alibi: "사건 시각에 지하 와인 창고에서 저녁 손님용 잔을 준비하고 있었습니다. 정원에는 나가지 않았습니다.", isCulprit: false },
-          { name: "조카", alibi: "2층 객실에서 쉬고 있었다고 주장하지만, 구두 밑창에 젖은 정원 흙이 묻어 있고 경매 수익 배분으로 심하게 다퉜습니다.", isCulprit: true },
-          { name: "고서 상인", alibi: "응접실에서 차를 마시며 위작 거래가 들킬까 전전긍긍했지만, 서재 열쇠는 갖고 있지 않았습니다.", isCulprit: false }
-        ],
-        truth: "진범은 [조카]였습니다! 경매 계약서 파기를 막기 위해 정원 쪽 테라스로 서재에 몰래 들어왔다가 다툼 끝에 사건을 일으켰습니다."
+    function readJsonStore(key) {
+      if (IS_FILE_MODE) return {};
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
       }
-    };
+    }
+
+    function writeJsonStore(key, obj) {
+      if (IS_FILE_MODE) return;
+      try {
+        localStorage.setItem(key, JSON.stringify(obj));
+      } catch {
+        // ignore quota errors
+      }
+    }
+
+    function hasPlaySave(scenarioId) {
+      const saves = readJsonStore(PLAY_SAVE_KEY);
+      return Boolean(saves[scenarioId] && !saves[scenarioId].finished);
+    }
+
+    function getEndingRecord(scenarioId) {
+      const endings = readJsonStore(ENDING_SAVE_KEY);
+      return endings[scenarioId] || null;
+    }
+
+    function updateEndingProgressPill() {
+      if (!endingProgressPill) return;
+      const endings = readJsonStore(ENDING_SAVE_KEY);
+      const count = Object.keys(endings).length;
+      endingProgressPill.textContent = `엔딩 ${count}/${scenarios.length}`;
+    }
+
+    function persistPlaySession() {
+      if (!playSession) return;
+      const saves = readJsonStore(PLAY_SAVE_KEY);
+      if (playSession.finished) {
+        delete saves[playSession.item.id];
+      } else {
+        saves[playSession.item.id] = {
+          roleId: playSession.role ? playSession.role.id : null,
+          sceneIdx: playSession.sceneIdx,
+          hp: playSession.hp,
+          turnsLeft: playSession.turnsLeft,
+          phase: playSession.phase,
+          clues: playSession.clues,
+          items: playSession.items,
+          confronted: playSession.confronted,
+          lastRollText: playSession.lastRollText,
+          logs: playSession.logs.slice(-30)
+        };
+      }
+      writeJsonStore(PLAY_SAVE_KEY, saves);
+    }
+
+    function recordEnding(scenarioId, label) {
+      const endings = readJsonStore(ENDING_SAVE_KEY);
+      endings[scenarioId] = { label, unlockedAt: new Date().toISOString() };
+      writeJsonStore(ENDING_SAVE_KEY, endings);
+      updateEndingProgressPill();
+    }
 
     function buildPlayBlueprint(item) {
-      if (HANDCRAFTED_STORIES[item.id]) {
-        return HANDCRAFTED_STORIES[item.id];
-      }
+      const catalog = window.TALEMOA_STORIES || {};
+      if (catalog[item.id]) return catalog[item.id];
+
       if (item.type === "머더 미스터리") {
         return {
           mode: "MM",
-          role: `사건 현장 참가자 (비밀 목표: '${item.title}'의 진범을 밝혀내기)`,
-          intro: `${item.summary || item.background} 현장에는 세 명의 핵심 인물(관계자 A, 의뢰인 B, 관리인 C)이 남아 있습니다.`,
+          role: `사건 현장 참가자 (목표: '${item.title}'의 진범을 밝혀내기)`,
+          intro: `${item.summary || item.background} 현장에는 핵심 용의자 3명(관계자 A, 의뢰인 B, 관리인 C)이 남아 있습니다.`,
           clues: [
             `현장 핵심 물증 (${item.genre} 특유의 흔적)`,
             "숨겨진 메모 (사건 30분 전 다툼 기록)",
-            "출입 기록부 (알리바이 불일치 단서)"
+            "출입 기록부 (알리바이 불일치 단서)",
+            "결정적 유류품 (진범의 소지품 조각)"
           ],
           suspects: [
-            { name: "관계자 A", alibi: "사건 당시 로비에 머물렀으며 다수의 목격자가 있습니다.", isCulprit: false },
-            { name: "의뢰인 B", alibi: "혼자 있었다고 주장하지만 출입 기록부의 시각과 엇갈리며 숨겨진 메모의 당사자입니다.", isCulprit: true },
-            { name: "관리인 C", alibi: "시설 점검 중이었으며 열쇠 꾸러미는 분실한 상태였습니다.", isCulprit: false }
+            { name: "관계자 A", alibi: "사건 당시 로비에 머물렀으며 다수의 목격자가 있습니다.", confront: "출입 기록을 대조하자 관계자 A는 무고함이 입증되며 의뢰인 B가 사건 직전 자리를 비웠다고 증언합니다.", isCulprit: false },
+            { name: "의뢰인 B", alibi: "혼자 있었다고 주장하지만 출입 기록부의 시각과 엇갈립니다.", confront: "숨겨진 메모와 유류품을 제시하자 의뢰인 B는 크게 당황하며 말을 더듬습니다!", isCulprit: true },
+            { name: "관리인 C", alibi: "시설 점검 중이었으며 열쇠 꾸러미는 분실한 상태였습니다.", confront: "관리인 C는 열쇠를 의뢰인 B에게 잠시 맡겼던 사실을 털어놓습니다.", isCulprit: false }
           ],
           truth: `진범은 [의뢰인 B]였습니다! '${item.title}'의 핵심 비밀이 드러나는 것을 막으려다 사건을 일으켰습니다.`
         };
       }
+
       return {
         mode: "TRPG",
+        vitalName: "체력 (HP)",
+        roles: [
+          { id: "scout", name: "현장 탐색가", desc: "관찰 +2 · 단서와 숨겨진 길 탐색에 강함", stats: { investigate: 2, talk: 0, act: 1 } },
+          { id: "envoy", name: "설득 교섭가", desc: "설득 +2 · 인물 대화와 협상에 강함", stats: { investigate: 1, talk: 2, act: 0 } },
+          { id: "vanguard", name: "행동 돌파가", desc: "돌파 +2 · 위기 탈출과 정면 돌파에 강함", stats: { investigate: 0, talk: 1, act: 2 } }
+        ],
         intro: `${item.background || item.summary} 지금부터 '${item.title}'(${item.genre})의 모험을 시작합니다.`,
         scenes: [
-          {
-            name: "1단계: 사건의 발단",
-            desc: `${item.summary || "낯선 단서가 당신을 사건의 중심으로 이끕니다."} 주변을 살피거나 인물의 이야기를 들어 볼 수 있습니다.`,
-            clue: `${item.genre} 현장 초동 단서`,
-            choices: [
-              "주변 현장을 꼼꼼히 조사한다",
-              "가까운 인물에게 단서를 묻는다",
-              "안쪽 구역으로 이동한다"
-            ]
-          },
-          {
-            name: "2단계: 깊어지는 미스터리",
-            desc: "숨겨진 장치와 의심스러운 흔적이 눈앞에 나타납니다. 신중한 판정이 필요한 순간입니다.",
-            clue: "핵심 비밀이 담긴 기록물",
-            choices: [
-              "숨겨진 흔적과 기록물을 해독한다",
-              "장치를 조심스럽게 작동해 본다",
-              "사건의 중심부로 진입한다"
-            ]
-          },
-          {
-            name: "3단계: 클라이맥스 결말",
-            desc: "모든 실마리가 한곳에 모였습니다. 지금까지 모은 단서와 행동으로 사건을 매듭지으세요!",
-            clue: "진실을 증명하는 최종 열쇠",
-            choices: [
-              "확보한 단서를 바탕으로 사건을 해결한다",
-              "마지막 구석을 탐색해 추가 단서를 찾는다",
-              "대담하게 정면 돌파를 시도한다"
-            ]
-          }
+          { name: "1장 · 사건의 발단", desc: `${item.summary || "낯선 단서가 당신을 사건의 중심으로 이끕니다."}`, clue: `${item.genre} 초동 단서`, item: "현장 수첩", choices: ["주변 현장을 꼼꼼히 조사한다", "가까운 인물에게 단서를 묻는다", "안쪽 구역으로 이동한다"] },
+          { name: "2장 · 깊어지는 미스터리", desc: "숨겨진 흔적과 의심스러운 장치가 눈앞에 나타납니다.", clue: "핵심 비밀 기록물", item: "열쇠 꾸러미", choices: ["숨겨진 기록물을 조사·해독한다", "인물과 대화해 비밀을 캐낸다", "중심 구역으로 이동한다"] },
+          { name: "3장 · 위기의 분기점", desc: "긴장감이 최고조에 달합니다. 지금 확보한 단서와 아이템이 큰 힘이 됩니다.", clue: "결정적 증언", item: "비상 도구", choices: ["위험 요소의 약점을 조사한다", "동료·인물을 설득해 협력을 구한다", "장애물을 돌파해 최종 구역으로 진입한다"] },
+          { name: "4장 · 클라이맥스 결말", desc: "모든 실마리가 한곳에 모였습니다. 사건을 매듭지으세요!", clue: "최종 진실의 열쇠", item: "진실의 증표", choices: ["확보한 단서로 사건을 해결한다", "대담하게 정면 돌파로 마무리한다", "마지막 구석을 조사해 숨겨진 단서를 찾는다"] }
         ],
-        endingGood: `축하합니다! 충분한 단서와 침착한 판정으로 '${item.title}'의 비밀을 완벽하게 풀어냈습니다. [완벽한 해결]`,
-        endingNormal: `'${item.title}'의 위기를 무사히 넘기고 사건을 마무리했습니다. 다시 플레이해 모든 단서를 모아 보세요! [무사 완료]`
+        endingTrue: `축하합니다! 충분한 단서와 침착한 판정으로 '${item.title}'의 비밀을 완벽하게 풀어냈습니다. [진엔딩 · 완벽한 해결]`,
+        endingNormal: `'${item.title}'의 위기를 무사히 넘기고 사건을 마무리했습니다. [노멀 엔딩 · 무사 완료]`,
+        endingBad: `체력이 바닥나 위기를 넘기지 못했습니다. 다시 도전해 단서를 모아 보세요! [배드 엔딩 · 미완의 결말]`
       };
     }
 
-    function roll2d6() {
+    function roll2d6(bonus = 0) {
       const d1 = Math.floor(Math.random() * 6) + 1;
       const d2 = Math.floor(Math.random() * 6) + 1;
-      return { d1, d2, total: d1 + d2 };
+      return { d1, d2, bonus, total: d1 + d2 + bonus };
+    }
+
+    function renderLogEntry(entry) {
+      const box = el("div", `play-msg play-msg-${entry.kind}`);
+      if (entry.sender) {
+        box.appendChild(el("span", "play-msg-sender", entry.sender));
+      }
+      box.appendChild(document.createTextNode(entry.text));
+      playLog.appendChild(box);
+      playLog.scrollTop = playLog.scrollHeight;
     }
 
     function appendPlayMsg(kind, sender, text) {
-      const box = el("div", `play-msg play-msg-${kind}`);
-      if (sender) {
-        box.appendChild(el("span", "play-msg-sender", sender));
-      }
-      box.appendChild(document.createTextNode(text));
-      playLog.appendChild(box);
-      playLog.scrollTop = playLog.scrollHeight;
+      const entry = { kind, sender, text };
+      if (playSession) playSession.logs.push(entry);
+      renderLogEntry(entry);
     }
 
     function updatePlayHud() {
       if (!playSession) return;
       const s = playSession;
       if (s.bp.mode === "TRPG") {
-        playStageText.textContent = s.finished ? "완료" : `장면 ${s.sceneIdx + 1} / ${s.bp.scenes.length}`;
-        playVitalLabel.textContent = "체력 (HP)";
+        const totalScenes = s.bp.scenes.length;
+        playStageText.textContent = s.finished ? "엔딩 완료" : (s.role ? `장면 ${s.sceneIdx + 1} / ${totalScenes}` : "역할 선택");
+        playVitalLabel.textContent = s.bp.vitalName || "체력 (HP)";
         playVitalText.textContent = `${s.hp} / 10`;
-        playClueText.textContent = `${s.clues.length} / 3`;
+        playClueText.textContent = `${s.clues.length} / ${totalScenes}`;
       } else {
         playStageText.textContent = s.finished ? "진상 공개" : (s.phase === "vote" ? "최종 투표" : "단서 조사");
         playVitalLabel.textContent = "남은 조사";
@@ -1479,22 +1490,56 @@ const APP_ID = "talemoa-scenarios";
       playDiceText.textContent = s.lastRollText;
 
       playClueTags.textContent = "";
-      if (s.clues.length > 0) {
+      const tags = [
+        ...(s.role ? [`역할: ${s.role.name}`] : []),
+        ...s.clues.map((c) => `단서: ${c}`),
+        ...s.items.map((it) => `아이템: ${it}`)
+      ];
+      if (tags.length > 0) {
         playClueBar.hidden = false;
-        s.clues.forEach((c) => playClueTags.appendChild(el("span", "module-tag", c)));
+        tags.forEach((t) => playClueTags.appendChild(el("span", "module-tag", t)));
       } else {
         playClueBar.hidden = true;
       }
+    }
+
+    function renderRolePicker() {
+      if (!playSession || playSession.bp.mode !== "TRPG" || playSession.role) {
+        playRolePicker.hidden = true;
+        return;
+      }
+      playRolePicker.hidden = false;
+      playRoleCards.textContent = "";
+      playSession.bp.roles.forEach((role) => {
+        const btn = el("button", "play-role-btn");
+        btn.type = "button";
+        btn.appendChild(el("strong", "", role.name));
+        btn.appendChild(el("span", "", role.desc));
+        btn.addEventListener("click", () => {
+          playSession.role = role;
+          playRolePicker.hidden = true;
+          appendPlayMsg("dice", "역할 선택 완료", `[${role.name}] 선택 — ${role.desc}`);
+          appendPlayMsg("gm", `로컬 GM · ${playSession.bp.scenes[0].name}`, playSession.bp.scenes[0].desc);
+          persistPlaySession();
+          updatePlayHud();
+          renderPlayChoices();
+          renderScenarios();
+          playActionInput.focus();
+        });
+        playRoleCards.appendChild(btn);
+      });
     }
 
     function renderPlayChoices() {
       playChoices.textContent = "";
       if (!playSession) return;
       const s = playSession;
+      if (s.bp.mode === "TRPG" && !s.role) return;
+
       if (s.finished) {
-        const btn = el("button", "play-choice-btn", "↻ 처음부터 다시 플레이하기");
+        const btn = el("button", "play-choice-btn", "↻ 다른 선택·역할로 다시 플레이하기");
         btn.type = "button";
-        btn.addEventListener("click", () => startPlaySession(s.item));
+        btn.addEventListener("click", () => startPlaySession(s.item, true));
         playChoices.appendChild(btn);
         return;
       }
@@ -1516,11 +1561,15 @@ const APP_ID = "talemoa-scenarios";
             playChoices.appendChild(btn);
           });
         } else {
-          const list = [
-            "🔍 현장 단서 카드 조사하기",
-            ...s.bp.suspects.map((sp) => `💬 ${sp.name}에게 알리바이 묻기`),
-            "⚖️ 지금 바로 최종 범인 투표로 이동"
-          ];
+          const list = ["🔍 현장 단서 카드 조사하기"];
+          s.bp.suspects.forEach((sp) => {
+            if (s.clues.length >= 2 && !s.confronted.includes(sp.name)) {
+              list.push(`⚡ ${sp.name}에게 확보한 단서로 추궁하기`);
+            } else {
+              list.push(`💬 ${sp.name}에게 알리바이 묻기`);
+            }
+          });
+          list.push("⚖️ 최종 범인 투표로 이동");
           list.forEach((txt) => {
             const btn = el("button", "play-choice-btn", txt);
             btn.type = "button";
@@ -1534,15 +1583,27 @@ const APP_ID = "talemoa-scenarios";
     function resolveMMVote(suspect) {
       const s = playSession;
       appendPlayMsg("player", "플레이어 (최종 투표)", `${suspect.name}을(를) 진범으로 지목합니다!`);
-      if (suspect.isCulprit) {
-        appendPlayMsg("ending", "로컬 GM · 진상 공개 [추리 성공!]", `${s.bp.truth}\n확보한 단서 ${s.clues.length}개를 바탕으로 완벽하게 진범을 밝혀냈습니다.`);
+      let endLabel = "진범 도주";
+      if (suspect.isCulprit && s.clues.length >= 3) {
+        endLabel = "완벽한 추리";
+        appendPlayMsg("ending", "로컬 GM · 진상 공개 [진엔딩 · 완벽한 추리!]", `${s.bp.truth}
+확보한 단서 ${s.clues.length}개로 빈틈없이 진범의 알리바이를 무너뜨렸습니다!`);
+      } else if (suspect.isCulprit) {
+        endLabel = "진범 적중";
+        appendPlayMsg("ending", "로컬 GM · 진상 공개 [노멀 엔딩 · 아슬아슬한 지목]", `${s.bp.truth}
+진범을 맞혔지만 단서가 ${s.clues.length}개뿐이라 막판까지 치열한 공방이 이어졌습니다.`);
       } else {
-        appendPlayMsg("ending", "로컬 GM · 진상 공개 [추리 빗나감]", `${suspect.name}은(는) 범인이 아니었습니다.\n${s.bp.truth}\n‘다시 시작’으로 단서를 더 조사해 보세요.`);
+        appendPlayMsg("ending", "로컬 GM · 진상 공개 [배드 엔딩 · 진범 도주]", `${suspect.name}은(는) 진범이 아니었습니다.
+${s.bp.truth}
+다시 도전해 단서로 용의자를 추궁해 보세요!`);
       }
       s.finished = true;
-      s.lastRollText = suspect.isCulprit ? "추리 성공" : "추리 실패";
+      s.lastRollText = endLabel;
+      recordEnding(s.item.id, endLabel);
+      persistPlaySession();
       updatePlayHud();
       renderPlayChoices();
+      renderScenarios();
     }
 
     function handlePlayAction(rawText) {
@@ -1550,13 +1611,19 @@ const APP_ID = "talemoa-scenarios";
       const text = rawText.trim();
       if (!text) return;
       const s = playSession;
+
+      if (s.bp.mode === "TRPG" && !s.role) {
+        s.role = s.bp.roles[0];
+        playRolePicker.hidden = true;
+        appendPlayMsg("dice", "기본 역할 자동 선택", `[${s.role.name}] — ${s.role.desc}`);
+      }
+
       appendPlayMsg("player", "플레이어", text);
 
-      // 힌트 요청 공통 처리
       if (/힌트|도움|어떻게|뭐하/.test(text)) {
         const hint = s.bp.mode === "TRPG"
-          ? `현재 '${s.bp.scenes[s.sceneIdx].name}'에 있습니다. 주변을 '조사'해 단서를 모은 뒤 다음 구역으로 '이동'하거나 '해결'을 시도해 보세요.`
-          : "단서를 2개 이상 조사하고 용의자 3명의 알리바이를 비교한 뒤 '최종 투표'로 진범을 지목해 보세요.";
+          ? `현재 '${s.bp.scenes[s.sceneIdx].name}'에 있습니다. 단서 2~3개와 아이템을 모으면 마지막 장에서 진엔딩 확률이 크게 올라갑니다!`
+          : "단서를 2개 이상 조사하면 용의자 '추궁하기'가 열립니다. 핵심 모순을 확인한 뒤 최종 투표를 진행하세요!";
         appendPlayMsg("gm", "로컬 GM (힌트)", hint);
         return;
       }
@@ -1564,16 +1631,14 @@ const APP_ID = "talemoa-scenarios";
       if (s.bp.mode === "MM") {
         if (s.phase === "vote") {
           const picked = s.bp.suspects.find((sp) => text.includes(sp.name));
-          if (picked) {
-            resolveMMVote(picked);
-          } else {
-            appendPlayMsg("gm", "로컬 GM", "아래 버튼에서 지목할 용의자 이름을 선택하거나 입력해 주세요.");
-          }
+          if (picked) resolveMMVote(picked);
+          else appendPlayMsg("gm", "로컬 GM", "아래 버튼에서 지목할 용의자 이름을 선택하거나 입력해 주세요.");
           return;
         }
         if (/투표|지목|범인|결론/.test(text)) {
           s.phase = "vote";
-          appendPlayMsg("gm", "로컬 GM", "최종 투표 단계로 넘어갑니다. 지금까지 확보한 단서와 알리바이를 바탕으로 진범을 지목하세요!");
+          appendPlayMsg("gm", "로컬 GM", "최종 투표 단계로 넘어갑니다. 지금까지 확보한 단서와 추궁 결과를 바탕으로 진범을 지목하세요!");
+          persistPlaySession();
           updatePlayHud();
           renderPlayChoices();
           return;
@@ -1581,89 +1646,168 @@ const APP_ID = "talemoa-scenarios";
         const asked = s.bp.suspects.find((sp) => text.includes(sp.name));
         if (asked) {
           s.turnsLeft = Math.max(0, s.turnsLeft - 1);
-          s.lastRollText = "심문 완료";
-          appendPlayMsg("gm", `로컬 GM (${asked.name}의 증언)`, `"${asked.alibi}"`);
+          if ((/추궁|단서/.test(text) || s.clues.length >= 2) && !s.confronted.includes(asked.name) && asked.confront) {
+            s.confronted.push(asked.name);
+            s.lastRollText = `${asked.name} 추궁`;
+            appendPlayMsg("gm", `로컬 GM (${asked.name} 추궁 결과)`, asked.confront);
+          } else {
+            s.lastRollText = `${asked.name} 심문`;
+            appendPlayMsg("gm", `로컬 GM (${asked.name}의 알리바이)`, `"${asked.alibi}"`);
+          }
         } else {
-          // 단서 조사
           const nextClue = s.bp.clues.find((c) => !s.clues.includes(c));
           s.turnsLeft = Math.max(0, s.turnsLeft - 1);
           if (nextClue) {
             s.clues.push(nextClue);
-            s.lastRollText = "단서 확보";
+            s.lastRollText = `단서 ${s.clues.length}/${s.bp.clues.length}`;
             appendPlayMsg("dice", "단서 카드 확보", `[새 단서] ${nextClue}`);
           } else {
-            s.lastRollText = "조사 완료";
-            appendPlayMsg("gm", "로컬 GM", "현장의 주요 단서를 모두 확보했습니다! 이제 용의자 알리바이를 확인하고 최종 투표에 참여하세요.");
+            s.lastRollText = "단서 완비";
+            appendPlayMsg("gm", "로컬 GM", "현장의 모든 단서를 확보했습니다! 용의자를 추궁하거나 최종 투표로 진범을 지목하세요.");
           }
         }
         if (s.turnsLeft === 0 && !s.finished) {
           s.phase = "vote";
           appendPlayMsg("gm", "로컬 GM", "조사 시간이 모두 종료되었습니다! 지금부터 최종 범인 투표를 진행합니다.");
         }
+        persistPlaySession();
         updatePlayHud();
         renderPlayChoices();
+        renderScenarios();
         return;
       }
 
-      // TRPG 규칙 기반 판정 (2d6)
+      // TRPG 규칙 기반 판정 (2d6 + 역할 스탯 보정 + 아이템 보너스)
       const scene = s.bp.scenes[s.sceneIdx];
-      const r = roll2d6();
-      const grade = r.total >= 10 ? "대성공" : r.total >= 7 ? "성공" : "부분 실패";
-      s.lastRollText = `2d6=${r.total} (${grade})`;
-      appendPlayMsg("dice", "주사위 판정 (2d6)", `[${r.d1}] + [${r.d2}] = ${r.total} → ${grade}!`);
-
       const isFinalScene = s.sceneIdx === s.bp.scenes.length - 1;
-      const wantsResolve = /해결|점화|알린|돌파|결론|끝/.test(text);
-      const wantsMove = /올라|이동|진입|다음|기계실|발광실|구역/.test(text);
-      const wantsInvestigate = /조사|살펴|탐색|찾|단서|확인|읽|일지|시계|암호|해독|점검|묻|대화|질문/.test(text);
+      const wantsResolve = /해결|점화|알린|폭로|구출|완성|송출|검거|발사|탈출|마무리|결론/.test(text);
+      const wantsMove = /올라|이동|진입|나간|들어간|뛰어|건너|잠입|열고|다음|구역|기계실|발광실|승강장|신호소|서고|회랑|봉인단|통로|옥상|창고|보관함|발전실|도크/.test(text);
+      const wantsTalk = /묻|대화|말|설득|협상|교신|증언|질문|진정/.test(text);
+
+      const intentKey = wantsTalk ? "talk" : (wantsMove || wantsResolve ? "act" : "investigate");
+      const statBonus = (s.role && s.role.stats && s.role.stats[intentKey]) ? s.role.stats[intentKey] : 0;
+      const itemBonus = (isFinalScene && s.items.length >= 2) ? 1 : 0;
+      const r = roll2d6(statBonus + itemBonus);
+      const grade = r.total >= 10 ? "대성공" : r.total >= 7 ? "성공" : "부분 실패";
+      const bonusStr = r.bonus > 0 ? ` + 보정(${r.bonus})` : "";
+      s.lastRollText = `2d6=${r.total} (${grade})`;
+      appendPlayMsg("dice", "주사위 판정 (2d6)", `[${r.d1}] + [${r.d2}]${bonusStr} = ${r.total} → ${grade}!`);
 
       if (isFinalScene && wantsResolve) {
         s.finished = true;
-        const good = s.clues.length >= 2 || r.total >= 7;
-        appendPlayMsg("ending", "로컬 GM · 시나리오 엔딩", good ? s.bp.endingGood : s.bp.endingNormal);
+        let endLabel = "노멀 엔딩";
+        let endText = s.bp.endingNormal;
+        if (s.clues.length >= 2 && r.total >= 7) {
+          endLabel = "진엔딩";
+          endText = s.bp.endingTrue;
+        } else if (r.total < 6 && s.hp <= 4) {
+          endLabel = "배드 엔딩";
+          endText = s.bp.endingBad;
+        }
+        appendPlayMsg("ending", `로컬 GM · 시나리오 엔딩 (${endLabel})`, endText);
+        recordEnding(s.item.id, endLabel);
       } else if (wantsMove && !isFinalScene) {
-        s.sceneIdx += 1;
-        const nextScene = s.bp.scenes[s.sceneIdx];
-        appendPlayMsg("gm", `로컬 GM · ${nextScene.name}`, `${nextScene.desc}`);
-      } else if (wantsInvestigate || !wantsMove) {
+        if (r.total < 7) {
+          s.hp = Math.max(0, s.hp - 1);
+        }
+        if (s.hp <= 0) {
+          s.finished = true;
+          appendPlayMsg("ending", "로컬 GM · 시나리오 엔딩 (배드 엔딩)", s.bp.endingBad);
+          recordEnding(s.item.id, "배드 엔딩");
+        } else {
+          s.sceneIdx += 1;
+          const nextScene = s.bp.scenes[s.sceneIdx];
+          appendPlayMsg("gm", `로컬 GM · ${nextScene.name}`, nextScene.desc);
+        }
+      } else {
         if (r.total >= 7) {
-          if (!s.clues.includes(scene.clue)) {
+          const gotNew = [];
+          if (scene.clue && !s.clues.includes(scene.clue)) {
             s.clues.push(scene.clue);
-            appendPlayMsg("gm", "로컬 GM", `예리한 관찰로 핵심 단서를 발견했습니다!\n→ 획득 단서: [${scene.clue}]`);
+            gotNew.push(`단서 [${scene.clue}]`);
+          }
+          if (scene.item && !s.items.includes(scene.item) && r.total >= 9) {
+            s.items.push(scene.item);
+            gotNew.push(`아이템 [${scene.item}]`);
+          }
+          if (gotNew.length > 0) {
+            appendPlayMsg("gm", "로컬 GM", `예리한 행동으로 귀중한 성과를 얻었습니다!
+→ 획득: ${gotNew.join(" · ")}`);
           } else {
-            appendPlayMsg("gm", "로컬 GM", `이미 이 구역의 핵심 단서를 확보했습니다. 이제 다음 구역으로 이동하거나 사건 해결을 시도해 보세요.`);
+            appendPlayMsg("gm", "로컬 GM", `이 구역의 핵심 단서를 이미 파악했습니다. 다음 구역으로 이동하거나 사건 해결을 시도해 보세요!`);
           }
         } else {
-          s.hp = Math.max(1, s.hp - 1);
-          appendPlayMsg("gm", "로컬 GM", `긴장된 상황 속에서 작은 실수가 발생해 체력이 1 감소했습니다(현재 HP ${s.hp}/10). 하지만 포기하지 않고 다시 시도하거나 다른 선택지를 고를 수 있습니다.`);
+          s.hp = Math.max(0, s.hp - 2);
+          if (s.hp <= 0) {
+            s.finished = true;
+            appendPlayMsg("ending", "로컬 GM · 시나리오 엔딩 (배드 엔딩)", s.bp.endingBad);
+            recordEnding(s.item.id, "배드 엔딩");
+          } else {
+            appendPlayMsg("gm", "로컬 GM", `돌발 위기로 ${s.bp.vitalName || "체력"}이 2 감소했습니다(현재 ${s.hp}/10). 침착하게 다른 선택지를 시도해 보세요.`);
+          }
         }
       }
 
+      persistPlaySession();
       updatePlayHud();
       renderPlayChoices();
+      renderScenarios();
     }
 
-    function startPlaySession(item) {
+    function startPlaySession(item, forceFresh = false) {
       const bp = buildPlayBlueprint(item);
-      playSession = {
-        item,
-        bp,
-        sceneIdx: 0,
-        hp: 10,
-        turnsLeft: 5,
-        phase: "investigate",
-        clues: [],
-        lastRollText: "대기 중",
-        finished: false
-      };
-      playDialogTitle.textContent = `${item.title} — 플레이 체험`;
+      const saves = readJsonStore(PLAY_SAVE_KEY);
+      const saved = !forceFresh ? saves[item.id] : null;
+
+      playDialogTitle.textContent = `${item.title} — 플레이`;
       playLog.textContent = "";
-      appendPlayMsg("gm", "로컬 GM · 오프닝", bp.intro);
-      if (bp.mode === "TRPG") {
-        appendPlayMsg("gm", `로컬 GM · ${bp.scenes[0].name}`, bp.scenes[0].desc);
+
+      if (saved && !saved.finished) {
+        const restoredRole = (bp.roles || []).find((r) => r.id === saved.roleId) || null;
+        playSession = {
+          item,
+          bp,
+          role: restoredRole,
+          sceneIdx: saved.sceneIdx || 0,
+          hp: typeof saved.hp === "number" ? saved.hp : 10,
+          turnsLeft: typeof saved.turnsLeft === "number" ? saved.turnsLeft : 6,
+          phase: saved.phase || "investigate",
+          clues: Array.isArray(saved.clues) ? saved.clues : [],
+          items: Array.isArray(saved.items) ? saved.items : [],
+          confronted: Array.isArray(saved.confronted) ? saved.confronted : [],
+          lastRollText: saved.lastRollText || "이어하기",
+          finished: false,
+          logs: Array.isArray(saved.logs) ? saved.logs : []
+        };
+        playSession.logs.forEach(renderLogEntry);
+        appendPlayMsg("dice", "자동 저장 복원", "이전에 진행하던 지점부터 이어서 플레이합니다.");
       } else {
-        appendPlayMsg("gm", "로컬 GM · 역할 배정", bp.role);
+        if (forceFresh && saves[item.id]) {
+          delete saves[item.id];
+          writeJsonStore(PLAY_SAVE_KEY, saves);
+        }
+        playSession = {
+          item,
+          bp,
+          role: null,
+          sceneIdx: 0,
+          hp: 10,
+          turnsLeft: 6,
+          phase: "investigate",
+          clues: [],
+          items: [],
+          confronted: [],
+          lastRollText: "대기 중",
+          finished: false,
+          logs: []
+        };
+        appendPlayMsg("gm", "로컬 GM · 오프닝", bp.intro);
+        if (bp.mode === "MM") {
+          appendPlayMsg("gm", "로컬 GM · 역할 배정", bp.role);
+        }
       }
+
+      renderRolePicker();
       updatePlayHud();
       renderPlayChoices();
       playActionInput.value = "";
@@ -1671,7 +1815,7 @@ const APP_ID = "talemoa-scenarios";
 
     function openPlaySession(item, triggerEl) {
       lastPlayTrigger = triggerEl || document.activeElement;
-      startPlaySession(item);
+      startPlaySession(item, false);
       playDialog.showModal();
       playActionInput.focus();
     }
@@ -1692,7 +1836,10 @@ const APP_ID = "talemoa-scenarios";
     });
 
     restartPlayBtn.addEventListener("click", () => {
-      if (playSession) startPlaySession(playSession.item);
+      if (playSession) {
+        startPlaySession(playSession.item, true);
+        renderScenarios();
+      }
     });
 
     closePlayDialogBtn.addEventListener("click", () => playDialog.close());
@@ -1704,4 +1851,5 @@ const APP_ID = "talemoa-scenarios";
     bindBackdropClose(playDialog);
 
     loadInitialFromStorage();
+    updateEndingProgressPill();
     renderScenarios();

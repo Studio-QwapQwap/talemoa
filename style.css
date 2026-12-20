@@ -1198,4 +1198,63 @@
         height: 220px;
       }
     }
+    .play-role-picker {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+    .play-role-heading {
+      margin: 0 0 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+    .play-role-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .play-role-cards {
+        grid-template-columns: 1fr;
+      }
+    }
+    .play-role-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: left;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .play-role-btn:hover {
+      border-color: var(--gold-bright);
+      background: var(--gold-soft);
+    }
+    .play-role-btn strong {
+      font-size: 0.92rem;
+      color: var(--gold-bright);
+    }
+    .play-role-btn span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    .badge-clear {
+      background: rgba(52, 211, 153, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+    .badge-resume {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+    }
 

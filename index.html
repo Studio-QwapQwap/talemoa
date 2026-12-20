@@ -24,13 +24,14 @@
           <div class="brand-name">
             <strong>테모아</strong>
             <span>TaleMoa</span>
-            <span class="version-badge" id="appVersionBadge">v5.1</span>
+            <span class="version-badge" id="appVersionBadge">v1.0</span>
           </div>
           <span class="brand-slogan">이야기를 모아, 세계를 열다.</span>
         </div>
       </div>
 
       <div class="topbar-actions">
+        <span id="endingProgressPill" class="status-pill is-saved" title="해금한 시나리오 엔딩 수">엔딩 0/12</span>
         <span id="topStoragePill" class="status-pill is-unsaved" role="status" aria-live="polite">[미저장]</span>
         <button type="button" id="quickSaveBtn" class="btn">브라우저 저장</button>
         <button type="button" id="openStorageBtn" class="btn">백업 · 복구</button>
@@ -44,10 +45,10 @@
     <header class="hero-band">
       <div class="hero-copy">
         <p class="hero-kicker">TRPG · 머더 미스터리 창작 및 온라인 플레이 플랫폼</p>
-        <h1>취향과 인원에 맞는 시나리오를 찾아보세요</h1>
+        <h1>취향과 인원에 맞는 시나리오를 찾고 바로 플레이하세요</h1>
         <p>
-          제목·줄거리 키워드 검색과 장르·인원·진행 방식 필터를 결합해 시나리오를 고르고,
-          가상 시나리오를 직접 추가·저장·JSON 백업으로 보관할 수 있습니다.
+          TRPG·머더 미스터리 12편 전 시나리오를 키워드·장르·인원으로 탐색하고,
+          역할 선택·주사위 판정·단서 추리·이어하기까지 브라우저에서 즉시 즐길 수 있습니다.
         </p>
       </div>
     </header>
@@ -381,15 +382,20 @@
         </div>
       </div>
 
+      <div id="playRolePicker" class="play-role-picker" hidden>
+        <p class="play-role-heading">캐릭터 역할을 선택하세요 (선택한 능력치가 2d6 판정에 반영됩니다)</p>
+        <div id="playRoleCards" class="play-role-cards"></div>
+      </div>
+
       <div class="play-hud" id="playHud" aria-live="polite">
-        <div class="play-stat"><span class="play-stat-label">진행</span><strong id="playStageText">1 / 3</strong></div>
+        <div class="play-stat"><span class="play-stat-label">진행</span><strong id="playStageText">1 / 4</strong></div>
         <div class="play-stat"><span class="play-stat-label" id="playVitalLabel">체력 (HP)</span><strong id="playVitalText">10 / 10</strong></div>
-        <div class="play-stat"><span class="play-stat-label">확보 단서</span><strong id="playClueText">0 / 3</strong></div>
+        <div class="play-stat"><span class="play-stat-label">확보 단서</span><strong id="playClueText">0 / 4</strong></div>
         <div class="play-stat"><span class="play-stat-label">직전 판정</span><strong id="playDiceText">대기 중</strong></div>
       </div>
 
       <div id="playClueBar" class="play-clue-bar" hidden>
-        <span class="play-clue-title">확보한 단서:</span>
+        <span class="play-clue-title" id="playClueBarLabel">확보한 단서 · 아이템:</span>
         <div id="playClueTags" class="module-tags"></div>
       </div>
 
@@ -439,6 +445,7 @@
     </div>
   </dialog>
 
+  <script src="./stories.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
