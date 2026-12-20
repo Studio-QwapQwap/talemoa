@@ -1352,11 +1352,18 @@ const APP_ID = "talemoa-scenarios";
     const playDialogTitle = document.getElementById("playDialogTitle");
     const playRolePicker = document.getElementById("playRolePicker");
     const charNameInput = document.getElementById("charNameInput");
-    const charGenderSelect = document.getElementById("charGenderSelect");
     const charJobLabel = document.getElementById("charJobLabel");
-    const charJobSelect = document.getElementById("charJobSelect");
+    const rollAllCharBtn = document.getElementById("rollAllCharBtn");
+    const rollGenderBtn = document.getElementById("rollGenderBtn");
+    const rolledGenderText = document.getElementById("rolledGenderText");
+    const rollJobBtn = document.getElementById("rollJobBtn");
+    const rolledJobText = document.getElementById("rolledJobText");
+    const jobTableGrid = document.getElementById("jobTableGrid");
     const rollStatsBtn = document.getElementById("rollStatsBtn");
     const rolledStatsGrid = document.getElementById("rolledStatsGrid");
+    const rollTraitBtn = document.getElementById("rollTraitBtn");
+    const rolledTraitText = document.getElementById("rolledTraitText");
+    const traitTableGrid = document.getElementById("traitTableGrid");
     const confirmCharBtn = document.getElementById("confirmCharBtn");
     const playCharSheetBar = document.getElementById("playCharSheetBar");
     const playStageText = document.getElementById("playStageText");
@@ -1377,14 +1384,15 @@ const APP_ID = "talemoa-scenarios";
 
     let lastPlayTrigger = null;
     let playSession = null;
-    let draftStats = null;
+    let draftChar = { gender: null, job: null, jobRoll: null, stats: null, trait: null, traitRoll: null };
 
-    // 장르별 캐릭터 스탯 체계 & 직업/종족 목록
+    // 장르별 주사위 결과표 (1d6 직업/종족, 1d20 능력치, 1d6 보유 특기)
     function getGenreStatSchema(genre) {
       if (genre === "판타지") {
         return {
           jobLabel: "종족 · 직업",
-          jobs: ["인간 · 모험가", "엘프 · 마도사", "드워프 · 대장장이", "하플링 · 탐색가", "반인 · 음유시인"],
+          jobs: ["1: 인간 모험가", "2: 엘프 마도사", "3: 드워프 대장장이", "4: 뱀파이어 대학생", "5: 하플링 도적", "6: 반인 음유시인"],
+          traits: ["1: 매혹적 말빨", "2: 즉흥 제작·분해", "3: 어둠 은신술", "4: 야매 치유 마법", "5: 눈치 100단 도주", "6: 엉뚱한 기지"],
           stats: [
             { key: "investigate", label: "지능(INT)" },
             { key: "talk", label: "매력(CHA)" },
@@ -1396,7 +1404,8 @@ const APP_ID = "talemoa-scenarios";
       if (genre === "SF") {
         return {
           jobLabel: "보직 · 배경",
-          jobs: ["수석 엔지니어", "넷러너 해커", "우주 항법사", "전술 보안요원", "외교 통신관"],
+          jobs: ["1: 수석 엔지니어", "2: 넷러너 해커", "3: 우주 항법사", "4: 전술 보안요원", "5: 외교 통신관", "6: 밀수 화물선장"],
+          traits: ["1: 우회 해킹", "2: 즉석 회로 개조", "3: 포커페이스 협상", "4: 무중력 곡예", "5: EMP 비상 장치", "6: 미친 생존 본능"],
           stats: [
             { key: "investigate", label: "공학(TEC)" },
             { key: "talk", label: "화술(CHA)" },
@@ -1407,7 +1416,8 @@ const APP_ID = "talemoa-scenarios";
       }
       return {
         jobLabel: "직업 · 배경",
-        jobs: ["현장 기록자 (기자·사진사)", "길거리 협상가 (중개인)", "만능 현장공 (정비·기사)", "강심장 탐험가 (구조대)", "민속학 연구원"],
+        jobs: ["1: 프리랜서 기자", "2: 중고차 브로커", "3: 이삿짐·배관 정비사", "4: 전직 구조대원", "5: 민속학 대학원생", "6: 밤샘 편의점 점주"],
+        traits: ["1: 매혹적 말빨", "2: 야매 현장 수리", "3: 사진·녹음 집착", "4: 눈치 100단 도주", "5: 엉뚱한 기지", "6: 뻔뻔한 사칭 연기"],
         stats: [
           { key: "investigate", label: "관찰(PER)" },
           { key: "talk", label: "화술(CHA)" },
@@ -1421,11 +1431,12 @@ const APP_ID = "talemoa-scenarios";
       return Math.floor(Math.random() * sides) + 1;
     }
 
-    function roll3d6() {
-      const a = rollDie(6), b = rollDie(6), c = rollDie(6);
-      const val = a + b + c;
-      const mod = Math.floor((val - 10) / 2);
-      return { dice: [a, b, c], val, mod };
+    function statTierLabel(v) {
+      if (v <= 4) return "처참";
+      if (v <= 9) return "허당";
+      if (v <= 14) return "보통";
+      if (v <= 18) return "뛰어남";
+      return "초인";
     }
 
     function fmtMod(m) {
@@ -1554,19 +1565,68 @@ const APP_ID = "talemoa-scenarios";
       renderLogEntry(entry);
     }
 
-    function rollDraftStats(genre) {
-      const schema = getGenreStatSchema(genre);
-      draftStats = {};
+    function updateConfirmCharBtn() {
+      const ready = Boolean(draftChar.gender && draftChar.job && draftChar.stats && draftChar.trait);
+      confirmCharBtn.disabled = !ready;
+      confirmCharBtn.textContent = ready ? "이 캐릭터로 세션 시작 ▶" : "4개 주사위를 모두 굴려주세요";
+    }
+
+    function renderRefTable(container, items, pickedIndex) {
+      container.textContent = "";
+      items.forEach((label, idx) => {
+        const cell = el("div", idx === pickedIndex ? "dice-ref-cell is-picked" : "dice-ref-cell", label);
+        container.appendChild(cell);
+      });
+    }
+
+    function doRollGender() {
+      const d = rollDie(6);
+      const g = d <= 3 ? "남성" : "여성";
+      draftChar.gender = g;
+      rolledGenderText.textContent = `[1d6=${d}] → ${g}`;
+      updateConfirmCharBtn();
+    }
+
+    function doRollJob() {
+      if (!playSession) return;
+      const schema = getGenreStatSchema(playSession.item.genre);
+      const d = rollDie(6);
+      const raw = schema.jobs[d - 1];
+      draftChar.jobRoll = d;
+      draftChar.job = raw.replace(/^\d+:\s*/, "");
+      rolledJobText.textContent = `[1d6=${d}] → ${draftChar.job}`;
+      renderRefTable(jobTableGrid, schema.jobs, d - 1);
+      updateConfirmCharBtn();
+    }
+
+    function doRollStats() {
+      if (!playSession) return;
+      const schema = getGenreStatSchema(playSession.item.genre);
+      draftChar.stats = {};
       rolledStatsGrid.textContent = "";
       schema.stats.forEach((st) => {
-        const r = roll3d6();
-        draftStats[st.key] = { label: st.label, val: r.val, mod: r.mod, dice: r.dice };
+        const val = rollDie(20);
+        const mod = Math.floor((val - 10) / 2);
+        draftChar.stats[st.key] = { label: st.label, val, mod };
         const card = el("div", "rolled-stat-card");
         card.appendChild(el("span", "rs-name", st.label));
-        card.appendChild(el("span", "rs-val", `${r.val}`));
-        card.appendChild(el("span", "rs-mod", `보정 ${fmtMod(r.mod)} (${r.dice.join("+")})`));
+        card.appendChild(el("span", "rs-val", `${val}`));
+        card.appendChild(el("span", "rs-mod", `${statTierLabel(val)} (${fmtMod(mod)})`));
         rolledStatsGrid.appendChild(card);
       });
+      updateConfirmCharBtn();
+    }
+
+    function doRollTrait() {
+      if (!playSession) return;
+      const schema = getGenreStatSchema(playSession.item.genre);
+      const d = rollDie(6);
+      const raw = schema.traits[d - 1];
+      draftChar.traitRoll = d;
+      draftChar.trait = raw.replace(/^\d+:\s*/, "");
+      rolledTraitText.textContent = `[1d6=${d}] → ${draftChar.trait}`;
+      renderRefTable(traitTableGrid, schema.traits, d - 1);
+      updateConfirmCharBtn();
     }
 
     function renderCharCreator() {
@@ -1576,16 +1636,23 @@ const APP_ID = "talemoa-scenarios";
       }
       playRolePicker.hidden = false;
       const schema = getGenreStatSchema(playSession.item.genre);
+      draftChar = { gender: null, job: null, jobRoll: null, stats: null, trait: null, traitRoll: null };
       charJobLabel.textContent = schema.jobLabel;
-      charJobSelect.textContent = "";
-      schema.jobs.forEach((j) => {
-        const opt = document.createElement("option");
-        opt.value = j;
-        opt.textContent = j;
-        charJobSelect.appendChild(opt);
-      });
       charNameInput.value = "";
-      rollDraftStats(playSession.item.genre);
+      rolledGenderText.textContent = "미굴림";
+      rolledJobText.textContent = "미굴림";
+      rolledTraitText.textContent = "미굴림";
+      rolledStatsGrid.textContent = "";
+      schema.stats.forEach((st) => {
+        const card = el("div", "rolled-stat-card");
+        card.appendChild(el("span", "rs-name", st.label));
+        card.appendChild(el("span", "rs-val", "?"));
+        card.appendChild(el("span", "rs-mod", "1d20 대기"));
+        rolledStatsGrid.appendChild(card);
+      });
+      renderRefTable(jobTableGrid, schema.jobs, -1);
+      renderRefTable(traitTableGrid, schema.traits, -1);
+      updateConfirmCharBtn();
     }
 
     function updatePlayHud() {
@@ -1599,7 +1666,7 @@ const APP_ID = "talemoa-scenarios";
         const stSummary = Object.values(s.character.stats)
           .map((st) => `${st.label} ${st.val}(${fmtMod(st.mod)})`)
           .join(" · ");
-        playCharSheetBar.textContent = `👤 ${s.character.name} (${s.character.gender} · ${s.character.job})  |  ${stSummary}`;
+        playCharSheetBar.textContent = `👤 ${s.character.name} (${s.character.gender} · ${s.character.job} · 특기: ${s.character.trait || '없음'})  |  ${stSummary}`;
       } else {
         playCharSheetBar.hidden = true;
       }
@@ -1988,19 +2055,33 @@ ${s.bp.truth}
       playActionInput.value = "";
     }
 
-    rollStatsBtn.addEventListener("click", () => {
-      if (playSession) rollDraftStats(playSession.item.genre);
+    rollGenderBtn.addEventListener("click", doRollGender);
+    rollJobBtn.addEventListener("click", doRollJob);
+    rollStatsBtn.addEventListener("click", doRollStats);
+    rollTraitBtn.addEventListener("click", doRollTrait);
+    rollAllCharBtn.addEventListener("click", () => {
+      doRollGender();
+      doRollJob();
+      doRollStats();
+      doRollTrait();
     });
 
     confirmCharBtn.addEventListener("click", () => {
       if (!playSession || playSession.bp.mode !== "TRPG") return;
+      if (!draftChar.gender) doRollGender();
+      if (!draftChar.job) doRollJob();
+      if (!draftChar.stats) doRollStats();
+      if (!draftChar.trait) doRollTrait();
       const name = charNameInput.value.trim() || "모험가";
-      const gender = charGenderSelect.value;
-      const job = charJobSelect.value;
-      if (!draftStats) rollDraftStats(playSession.item.genre);
-      playSession.character = { name, gender, job, stats: draftStats };
+      playSession.character = {
+        name,
+        gender: draftChar.gender,
+        job: draftChar.job,
+        trait: draftChar.trait,
+        stats: draftChar.stats
+      };
       playRolePicker.hidden = true;
-      appendPlayMsg("dice", "캐릭터 생성 완료", `${name} (${gender} · ${job}) 캐릭터로 세션을 시작합니다!`);
+      appendPlayMsg("dice", "캐릭터 생성 완료", `${name} (${draftChar.gender} · ${draftChar.job} · 특기: ${draftChar.trait}) 캐릭터로 세션을 시작합니다!`);
       appendPlayMsg("gm", "로컬 GM · 오프닝", playSession.bp.intro);
       appendPlayMsg("gm", `로컬 GM · ${playSession.bp.scenes[0].name}`, `${playSession.bp.scenes[0].desc}
 

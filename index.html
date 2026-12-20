@@ -385,34 +385,53 @@
       </div>
 
       <div id="playRolePicker" class="play-role-picker" hidden>
-        <p class="play-role-heading">1. 캐릭터 생성 — 성별 · 직업 선택 및 능력치 주사위 굴리기</p>
-        <div class="char-creator-grid">
-          <div class="field">
-            <label for="charNameInput" class="field-label">캐릭터 이름 (선택)</label>
-            <input type="text" id="charNameInput" maxlength="20" placeholder="예: 한서윤 (비우면 자동 지정)" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label for="charGenderSelect" class="field-label">성별</label>
-            <select id="charGenderSelect">
-              <option value="여성">여성</option>
-              <option value="남성">남성</option>
-              <option value="비공개">비공개 / 자유</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="charJobSelect" class="field-label" id="charJobLabel">직업 · 배경</label>
-            <select id="charJobSelect"></select>
+        <div class="stat-roll-top" style="margin-bottom: 10px;">
+          <p class="play-role-heading" style="margin: 0;">🎲 주사위 표로 캐릭터 만들기 (나온 눈금으로 성별 · 직업 · 능력치 · 특기 결정!)</p>
+          <button type="button" id="rollAllCharBtn" class="btn btn-sm">🎲 전부 한 번에 굴리기</button>
+        </div>
+
+        <div class="field" style="margin-bottom: 10px;">
+          <label for="charNameInput" class="field-label">캐릭터 이름 (직접 입력 · 비우면 자동 지정)</label>
+          <input type="text" id="charNameInput" maxlength="20" placeholder="예: 한서윤" autocomplete="off" />
+        </div>
+
+        <!-- 1. 성별 주사위 (1d6) -->
+        <div class="dice-table-step">
+          <div class="stat-roll-top">
+            <span class="field-label" style="margin: 0;">① 성별 (1d6: 1~3 남성 / 4~6 여성) → <strong id="rolledGenderText" style="color: var(--gold-bright);">미굴림</strong></span>
+            <button type="button" id="rollGenderBtn" class="btn btn-sm">🎲 1d6 성별 굴리기</button>
           </div>
         </div>
-        <div class="stat-roll-box">
+
+        <!-- 2. 직업/종족 주사위 (1d6 표) -->
+        <div class="dice-table-step">
           <div class="stat-roll-top">
-            <span class="field-label" style="margin: 0;">능력치 주사위 (3d6 굴림 → 판정 보정치 자동 계산)</span>
-            <button type="button" id="rollStatsBtn" class="btn btn-sm">🎲 능력치 주사위 굴리기</button>
+            <span class="field-label" style="margin: 0;">② <span id="charJobLabel">직업 · 배경</span> (1d6 표) → <strong id="rolledJobText" style="color: var(--gold-bright);">미굴림</strong></span>
+            <button type="button" id="rollJobBtn" class="btn btn-sm">🎲 1d6 직업 굴리기</button>
+          </div>
+          <div id="jobTableGrid" class="dice-ref-grid"></div>
+        </div>
+
+        <!-- 3. 능력치 주사위 (1d20 × 4) -->
+        <div class="dice-table-step">
+          <div class="stat-roll-top">
+            <span class="field-label" style="margin: 0;">③ 능력치 (각 1d20 — 억까 1~4부터 초인 19~20까지!)</span>
+            <button type="button" id="rollStatsBtn" class="btn btn-sm">🎲 1d20 능력치 굴리기</button>
           </div>
           <div id="rolledStatsGrid" class="rolled-stats-grid"></div>
         </div>
+
+        <!-- 4. 고유 특기 주사위 (1d6 표) -->
+        <div class="dice-table-step">
+          <div class="stat-roll-top">
+            <span class="field-label" style="margin: 0;">④ 보유 특기 (1d6 표) → <strong id="rolledTraitText" style="color: var(--gold-bright);">미굴림</strong></span>
+            <button type="button" id="rollTraitBtn" class="btn btn-sm">🎲 1d6 특기 굴리기</button>
+          </div>
+          <div id="traitTableGrid" class="dice-ref-grid"></div>
+        </div>
+
         <div class="action-bar" style="margin-top: 10px;">
-          <button type="button" id="confirmCharBtn" class="btn btn-primary">이 캐릭터로 세션 시작 ▶</button>
+          <button type="button" id="confirmCharBtn" class="btn btn-primary" disabled>4개 주사위를 모두 굴려주세요</button>
         </div>
       </div>
 
